@@ -83,8 +83,8 @@ alignment = 1
 	theme_override_fonts/font = ExtResource("2_font")
 	theme_override_font_sizes/font_size = 80
 	theme_override_colors/font_color = Color(1, 1, 1, 1)
-	text = "Matching Ball
-Challenge"
+	text = "Ball Match
+Quest"
 	horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="CenterContainer/VBoxContainer"]
@@ -117,9 +117,9 @@ custom_minimum_size = Vector2(450, 100)
 size_flags_horizontal = 4
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 50
-theme_override_styles/normal = SubResource("StyleBox_button")
-theme_override_styles/hover = SubResource("StyleBox_button")
-theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_styles/normal = SubResource("StyleBox_quit")
+theme_override_styles/hover = SubResource("StyleBox_quit")
+theme_override_styles/pressed = SubResource("StyleBox_quit")
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "⚙ Settings"
 [node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer"]
@@ -171,9 +171,9 @@ layout_mode = 2
 custom_minimum_size = Vector2(400, 100)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 40
-theme_override_styles/normal = SubResource("StyleBox_button")
-theme_override_styles/hover = SubResource("StyleBox_button")
-theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_styles/normal = SubResource("StyleBox_quit")
+theme_override_styles/hover = SubResource("StyleBox_quit")
+theme_override_styles/pressed = SubResource("StyleBox_quit")
 text = "Music: ON"
 
 [node name="SFXButton" type="Button" parent="SettingsPanel/CenterContainer/VBox"]
@@ -181,9 +181,9 @@ layout_mode = 2
 custom_minimum_size = Vector2(400, 100)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 40
-theme_override_styles/normal = SubResource("StyleBox_button")
-theme_override_styles/hover = SubResource("StyleBox_button")
-theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_styles/normal = SubResource("StyleBox_quit")
+theme_override_styles/hover = SubResource("StyleBox_quit")
+theme_override_styles/pressed = SubResource("StyleBox_quit")
 text = "Sound: ON"
 
 [node name="RemoveAdsButton" type="Button" parent="SettingsPanel/CenterContainer/VBox"]
@@ -191,9 +191,9 @@ layout_mode = 2
 custom_minimum_size = Vector2(400, 100)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 40
-theme_override_styles/normal = SubResource("StyleBox_button")
-theme_override_styles/hover = SubResource("StyleBox_button")
-theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_styles/normal = SubResource("StyleBox_quit")
+theme_override_styles/hover = SubResource("StyleBox_quit")
+theme_override_styles/pressed = SubResource("StyleBox_quit")
 theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
 text = "⭐ Remove Ads"
 
@@ -202,12 +202,16 @@ layout_mode = 2
 custom_minimum_size = Vector2(400, 80)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 40
-theme_override_styles/normal = SubResource("StyleBox_button")
-theme_override_styles/hover = SubResource("StyleBox_button")
-theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_styles/normal = SubResource("StyleBox_quit")
+theme_override_styles/hover = SubResource("StyleBox_quit")
+theme_override_styles/pressed = SubResource("StyleBox_quit")
 text = "Close"
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/MusicButton" to="." method="_on_music_toggled"]
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/SFXButton" to="." method="_on_sfx_toggled"]
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/RemoveAdsButton" to="." method="_on_remove_ads_pressed"]
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/CloseSettingsButton" to="." method="_on_close_settings_pressed"]
+
+
+
+
 
