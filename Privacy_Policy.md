@@ -1,6 +1,6 @@
 Privacy Policy for Tube Ball Sort
 
-Effective Date: [Insert Date]
+Effective Date: August 22, 2026
 
 1. Introduction
 This Privacy Policy applies to the "Tube Ball Sort" mobile game (the "App"). By using the App, you agree to the collection and use of information in accordance with this policy.
