@@ -291,7 +291,6 @@ func _on_undo_pressed() -> void:
 	
 	if not from_tube or not to_tube: return
 	
-	# Support for legacy history (single ball)
 	var balls: Array = []
 	if last.has("balls"):
 		balls = last.get("balls")
@@ -300,18 +299,41 @@ func _on_undo_pressed() -> void:
 		
 	var key: String = last.get("key")
 	
-	# Move balls back from to_tube to from_tube
-	# 'balls' contains the balls in the order they were originally moved (top-most first)
-	# So in 'to_tube', they are stacked with the last one at the top.
-	# We iterate backwards to safely pop them off the top of 'to_tube'
+	is_animating = true
+	var last_tween: Tween = null
+	
+	# Undo in reverse order
 	for i in range(balls.size() - 1, -1, -1):
 		var b = balls[i]
 		to_tube.remove_top_ball()
-		from_tube.add_ball(b, true)
+		
+		var start_global = b.global_position
+		var higher_hover := Vector2(0, -850)
+		var hover_old_global = to_tube.to_global(higher_hover)
+		
+		from_tube.add_ball(b, false, false)
+		b.global_position = start_global
 		b.call_deferred("apply_texture", key)
+		
+		var hover_old_local = from_tube.to_local(hover_old_global)
+		var hover_new_local = higher_hover
+		var drop_target = from_tube.get_ball_stack_position(from_tube.balls.size() - 1)
+
+		var tween := get_tree().create_tween().bind_node(b)
+		tween.tween_property(b, "position", hover_old_local, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.tween_property(b, "position", hover_new_local, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(b, "position", drop_target, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		
+		last_tween = tween
+		if i > 0:
+			await get_tree().create_timer(0.25).timeout
+			
+	if last_tween:
+		await last_tween.finished
 		
 	total_moves = max(0, total_moves - 1)
 	_update_moves_label()
+	is_animating = false
 
 func _on_add_tube_pressed() -> void:
 	if is_game_over or extra_tube_added: return
@@ -366,3 +388,4 @@ func _create_shelf(width: float, center_y: float) -> void:
 	shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tubes_container.add_child(shelf)
 	tubes_container.move_child(shelf, 0)
+
