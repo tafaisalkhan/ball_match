@@ -36,6 +36,7 @@ func _ready() -> void:
 		GameManager.apply_theme_background($BackgroundCanvasLayer/Background)
 	win_panel.visible = false
 	AdManager.show_banner()
+	AudioManager.update_theme_audio()
 	call_deferred("_load_and_setup")
 
 func _load_and_setup() -> void:
@@ -191,6 +192,7 @@ func _on_tube_tapped(tube: Node) -> void:
 	var move_count = min(balls_to_move.size(), available_space)
 	
 	print("[BallSortGame] Auto-moving ", move_count, " balls to ", target_tube.name)
+	AudioManager.play_sfx_tap()
 	is_animating = true
 	
 	var last_tween: Tween = null
@@ -232,7 +234,7 @@ func _on_tube_tapped(tube: Node) -> void:
 	total_moves += 1
 	is_animating = false
 	_update_moves_label()
-	AudioManager.play_sfx_tap()
+	AudioManager.play_sfx_collide()
 	
 	# Check if the target tube is now complete
 	if target_tube.is_filled_and_sorted():
@@ -299,6 +301,7 @@ func _on_undo_pressed() -> void:
 		
 	var key: String = last.get("key")
 	
+	AudioManager.play_sfx_tap()
 	is_animating = true
 	var last_tween: Tween = null
 	
@@ -350,7 +353,7 @@ func _on_add_tube_pressed() -> void:
 	active_tubes.append(tube)
 	_position_tubes()
 	_update_shelves(active_tubes.size())
-	AudioManager.play_sfx_tap()
+	AudioManager.play_sfx_collide()
 
 func _update_shelves(num_tubes: int) -> void:
 	for c in tubes_container.get_children():
@@ -388,4 +391,6 @@ func _create_shelf(width: float, center_y: float) -> void:
 	shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tubes_container.add_child(shelf)
 	tubes_container.move_child(shelf, 0)
+
+
 
