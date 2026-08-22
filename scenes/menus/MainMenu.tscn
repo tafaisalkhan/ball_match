@@ -111,6 +111,17 @@ Challenge"
 	theme_override_colors/font_color = Color(1, 1, 1, 1)
 	text = "▶  PLAY"
 
+[node name="SettingsButton" type="Button" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(450, 100)
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 50
+theme_override_styles/normal = SubResource("StyleBox_button")
+theme_override_styles/hover = SubResource("StyleBox_button")
+theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "⚙ Settings"
 [node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer"]
 	layout_mode = 2
 	custom_minimum_size = Vector2(450, 90)
@@ -124,4 +135,79 @@ Challenge"
 	text = "✕  Quit"
 
 [connection signal="pressed" from="CenterContainer/VBoxContainer/PlayButton" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/SettingsButton" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/QuitButton" to="." method="_on_quit_pressed"]
+
+
+[node name="SettingsPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ColorRect" type="ColorRect" parent="SettingsPanel"]
+layout_mode = 2
+color = Color(0, 0, 0, 0.8)
+
+[node name="CenterContainer" type="CenterContainer" parent="SettingsPanel"]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="SettingsPanel/CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 40
+
+[node name="Label" type="Label" parent="SettingsPanel/CenterContainer/VBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 70
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="MusicButton" type="Button" parent="SettingsPanel/CenterContainer/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(400, 100)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("StyleBox_button")
+theme_override_styles/hover = SubResource("StyleBox_button")
+theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+text = "Music: ON"
+
+[node name="SFXButton" type="Button" parent="SettingsPanel/CenterContainer/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(400, 100)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("StyleBox_button")
+theme_override_styles/hover = SubResource("StyleBox_button")
+theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+text = "Sound: ON"
+
+[node name="RemoveAdsButton" type="Button" parent="SettingsPanel/CenterContainer/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(400, 100)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("StyleBox_button")
+theme_override_styles/hover = SubResource("StyleBox_button")
+theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
+text = "⭐ Remove Ads"
+
+[node name="CloseSettingsButton" type="Button" parent="SettingsPanel/CenterContainer/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(400, 80)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("StyleBox_button")
+theme_override_styles/hover = SubResource("StyleBox_button")
+theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+text = "Close"
+[connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/MusicButton" to="." method="_on_music_toggled"]
+[connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/SFXButton" to="." method="_on_sfx_toggled"]
+[connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/RemoveAdsButton" to="." method="_on_remove_ads_pressed"]
+[connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/CloseSettingsButton" to="." method="_on_close_settings_pressed"]
+

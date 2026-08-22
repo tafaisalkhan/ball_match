@@ -10,6 +10,9 @@ var current_mode:        String = MODE_COLOR
 var current_level_index: int    = 0
 var player_score:        int    = 0
 var show_numbers:        bool   = false
+var ads_removed: bool = false
+var music_on: bool = true
+var sfx_on: bool = true
 var current_ball_theme:  String = "standard"
 var unlocked_session_modes: Array[String] = ["standard"]
 
@@ -40,12 +43,18 @@ func _load_progress() -> void:
 			saved_levels = data.get("saved_levels", {})
 			level_stars = data.get("level_stars", {})
 			player_score = data.get("player_score", 0)
+			ads_removed = data.get("ads_removed", false)
+			music_on = data.get("music_on", true)
+			sfx_on = data.get("sfx_on", true)
 
 func save_progress() -> void:
 	var data = {
 		"saved_levels": saved_levels,
 		"level_stars": level_stars,
-		"player_score": player_score
+		"player_score": player_score,
+		"ads_removed": ads_removed,
+		"music_on": music_on,
+		"sfx_on": sfx_on
 	}
 	var file = FileAccess.open(SAVE_FILE, FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
@@ -117,5 +126,6 @@ func apply_theme_background(texture_rect: TextureRect, force_main: bool = false)
 			
 	if bg_tex:
 		texture_rect.texture = bg_tex
+
 
 

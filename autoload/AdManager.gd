@@ -69,6 +69,9 @@ func _load_banner_bottom() -> void:
 	_banner_view_bottom.load_ad(AdRequest.new())
 
 func show_banner() -> void:
+	if GameManager.ads_removed:
+		hide_banner()
+		return
 	if not _plugin_available: return
 	if _banner_view_bottom == null:
 		if is_initialized:
@@ -105,6 +108,7 @@ func _load_interstitial() -> void:
 	loader.load(interstitial_id, AdRequest.new(), cb)
 
 func show_interstitial() -> void:
+	if GameManager.ads_removed: return
 	if not _plugin_available: return
 	if _interstitial_ad:
 		_interstitial_ad.show()
@@ -161,3 +165,5 @@ func show_rewarded_video() -> void:
 		rewarded_video_completed.emit()
 		if is_initialized:
 			_load_rewarded()
+
+
