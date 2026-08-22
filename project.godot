@@ -19,7 +19,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Matching Ball Challenge"
+config/name="Ball Match Quest"
 run/main_scene="res://scenes/splash/SplashScreen.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 boot_splash/bg_color=Color(0.05, 0.03, 0.15, 1)
@@ -56,3 +56,4 @@ locale/translations=PackedStringArray("res://addons/admob/gdscript/sample/transl
 
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
+
