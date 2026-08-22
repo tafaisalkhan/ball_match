@@ -1,0 +1,23 @@
+[gd_scene load_steps=5 format=3 uid="uid://color_tube"]
+
+[ext_resource type="Script"    path="res://scripts/color/ColorTube.gd"   id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/tubes/tube1_back.png"  id="2_back"]
+[ext_resource type="Texture2D" path="res://assets/tubes/tube1_front.png" id="3_front"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_col"]
+size = Vector2(240, 680)
+
+[node name="ColorTube" type="Area2D"]
+scale = Vector2(0.48, 0.48)
+script = ExtResource("1_script")
+
+[node name="BackSprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_back")
+
+[node name="FrontSprite" type="Sprite2D" parent="."]
+texture = ExtResource("3_front")
+z_index = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 0)
+shape = SubResource("RectangleShape2D_col")

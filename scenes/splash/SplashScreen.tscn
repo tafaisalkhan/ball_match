@@ -1,0 +1,67 @@
+[gd_scene load_steps=5 format=3 uid="uid://splash_screen"]
+
+[ext_resource type="Script" path="res://scripts/ui/SplashScreen.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://font_lilita" path="res://assets/fonts/LilitaOne-Regular.ttf" id="2_font"]
+
+[sub_resource type="Gradient" id="Gradient_bg"]
+colors = PackedColorArray(0.05, 0.03, 0.15, 1, 0.1, 0.06, 0.28, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bg"]
+gradient = SubResource("Gradient_bg")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+width = 512
+height = 512
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_logo"]
+bg_color = Color(0.12, 0.08, 0.3, 0.0)
+
+[node name="SplashScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture2D_bg")
+expand_mode = 1
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="LogoLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 90
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Matching Ball
+Challenge"
+horizontal_alignment = 1
+
+[node name="SubLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
+text = "Complete Edition"
+horizontal_alignment = 1

@@ -1,0 +1,274 @@
+[gd_scene load_steps=6 format=3 uid="uid://ball_sort_game"]
+
+[ext_resource type="Script" path="res://scripts/BallSortGame.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://font_lilita" path="res://assets/fonts/LilitaOne-Regular.ttf" id="2_font"]
+
+
+[sub_resource type="Gradient" id="Gradient_bg"]
+colors = PackedColorArray(0.05, 0.03, 0.15, 1, 0.1, 0.06, 0.28, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bg"]
+gradient = SubResource("Gradient_bg")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+width = 512
+height = 512
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_win"]
+bg_color = Color(0.12, 0.08, 0.3, 0.96)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.45, 0.35, 0.85, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+shadow_size = 16
+shadow_color = Color(0, 0, 0, 0.4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_action"]
+bg_color = Color(0.18, 0.22, 0.45, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.4, 0.5, 0.9, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_add_tube"]
+bg_color = Color(0.85, 0.45, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1.0, 0.7, 0.2, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[node name="BallSortGame" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="BackgroundCanvasLayer" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Background" type="TextureRect" parent="BackgroundCanvasLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bg")
+expand_mode = 1
+
+[node name="TubesContainer" type="Node2D" parent="."]
+position = Vector2(0, 330)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="UI" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Header" type="Control" parent="CanvasLayer/UI"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 200.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="LevelLabel" type="Label" parent="CanvasLayer/UI/Header"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 80.0
+  offset_right = 200.0
+  offset_bottom = 180.0
+grow_horizontal = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 72
+theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
+text = "Level 1"
+horizontal_alignment = 1
+
+[node name="MovesLabel" type="Label" parent="CanvasLayer/UI/Header"]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 40.0
+offset_top = 10.0
+offset_right = 320.0
+offset_bottom = 80.0
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 40
+theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
+text = "Moves: 0"
+
+
+[node name="RestartButton" type="Button" parent="CanvasLayer/UI/Header"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = 10.0
+offset_right = -40.0
+offset_bottom = 80.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("StyleBox_action")
+theme_override_styles/hover = SubResource("StyleBox_action")
+theme_override_styles/pressed = SubResource("StyleBox_action")
+theme_override_styles/disabled = SubResource("StyleBox_action")
+text = "RESTART"
+
+[node name="MenuButton" type="Button" parent="CanvasLayer/UI/Header"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 40.0
+offset_top = 110.0
+offset_right = 220.0
+offset_bottom = 170.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBox_action")
+theme_override_styles/hover = SubResource("StyleBox_action")
+theme_override_styles/pressed = SubResource("StyleBox_action")
+theme_override_styles/disabled = SubResource("StyleBox_action")
+text = "MENU"
+
+[node name="UndoButton" type="Button" parent="CanvasLayer/UI/Header"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = 110.0
+offset_right = -40.0
+offset_bottom = 170.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBox_action")
+theme_override_styles/hover = SubResource("StyleBox_action")
+theme_override_styles/pressed = SubResource("StyleBox_action")
+theme_override_styles/disabled = SubResource("StyleBox_action")
+text = "UNDO"
+
+[node name="AddTubeButton" type="Button" parent="CanvasLayer/UI/Header"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 0.0
+  anchor_right = 0.5
+  anchor_bottom = 0.0
+offset_left = -220.0
+  offset_top = 180.0
+  offset_right = 220.0
+  offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("StyleBox_add_tube")
+theme_override_styles/hover = SubResource("StyleBox_add_tube")
+theme_override_styles/pressed = SubResource("StyleBox_add_tube")
+theme_override_styles/disabled = SubResource("StyleBox_add_tube")
+text = "WATCH AD : +1 TUBE"
+
+
+
+[node name="WinPanel" type="PanelContainer" parent="CanvasLayer/UI"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -320.0
+offset_right = 380.0
+offset_bottom = 320.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBox_win")
+
+[node name="PanelContainer" type="MarginContainer" parent="CanvasLayer/UI/WinPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer/UI/WinPanel/PanelContainer"]
+layout_mode = 2
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="WinLabel" type="Label" parent="CanvasLayer/UI/WinPanel/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 72
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "🎉 You Solved It!"
+horizontal_alignment = 1
+
+[node name="StarsLabel" type="Label" parent="CanvasLayer/UI/WinPanel/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 72
+text = "⭐⭐⭐"
+horizontal_alignment = 1
+
+[node name="NextButton" type="Button" parent="CanvasLayer/UI/WinPanel/PanelContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 46
+text = "Next Level ▶"
+
+[node name="MenuButton2" type="Button" parent="CanvasLayer/UI/WinPanel/PanelContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 40
+text = "Main Menu"
+
+[connection signal="pressed" from="CanvasLayer/UI/Header/RestartButton" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="CanvasLayer/UI/Header/MenuButton"    to="." method="_on_menu_pressed"]
+[connection signal="pressed" from="CanvasLayer/UI/Header/UndoButton"    to="." method="_on_undo_pressed"]
+[connection signal="pressed" from="CanvasLayer/UI/Header/AddTubeButton" to="." method="_on_add_tube_pressed"]
+[connection signal="pressed" from="CanvasLayer/UI/WinPanel/PanelContainer/VBoxContainer/NextButton"   to="." method="_on_next_pressed"]
+[connection signal="pressed" from="CanvasLayer/UI/WinPanel/PanelContainer/VBoxContainer/MenuButton2"  to="." method="_on_menu_pressed"]
+
+
+
+
+
+
+
+
