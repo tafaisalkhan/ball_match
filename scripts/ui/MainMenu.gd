@@ -4,23 +4,35 @@ extends Control
 @onready var music_btn = $SettingsPanel/CenterContainer/VBox/MusicButton
 @onready var sfx_btn = $SettingsPanel/CenterContainer/VBox/SFXButton
 @onready var remove_ads_btn = $SettingsPanel/CenterContainer/VBox/RemoveAdsButton
+@onready var daily_btn: Button = $CenterContainer/VBoxContainer/DailyButton
+
+var _billing = null
+var _remove_ads_price: String = ""
 
 func _ready() -> void:
 	if has_node("Background"):
 		GameManager.apply_theme_background($Background, true)
 	AdManager.show_banner()
+	AudioManager.play_menu_bgm()
 	_update_settings_ui()
+	var completed_today := GameManager.get_daily_completed_count()
+	daily_btn.text = "✓ DAILY COMPLETE (%d)" % completed_today if completed_today > 0 else "★ DAILY CHALLENGE"
 	
-	if Engine.has_singleton("GodotGooglePlayBilling"):
-		var billing = Engine.get_singleton("GodotGooglePlayBilling")
-		if not billing.is_connected("purchases_updated", _on_purchases_updated):
-			billing.connect("purchases_updated", _on_purchases_updated)
-		if not billing.is_connected("connected", _on_billing_connected):
-			billing.connect("connected", _on_billing_connected)
-		billing.startConnection()
+	if Engine.has_singleton("PlayBilling"):
+		_billing = Engine.get_singleton("PlayBilling")
+		_billing.connect("product_info", Callable(self, "_on_product_info"))
+		_billing.connect("purchase_completed", Callable(self, "_on_purchase_completed"))
+		_billing.connect("ownership_checked", Callable(self, "_on_ownership_checked"))
+		_billing.connect("purchase_pending", Callable(self, "_on_purchase_pending"))
+		_billing.connect("purchase_failed", Callable(self, "_on_purchase_failed"))
+		_billing.call("startConnection")
+	_update_settings_ui()
 
 func _on_play_pressed() -> void:
 	GameManager.go_mode_select()
+
+func _on_daily_pressed() -> void:
+	GameManager.go_daily_calendar()
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
@@ -45,8 +57,14 @@ func _update_settings_ui() -> void:
 	if GameManager.ads_removed:
 		remove_ads_btn.text = "Ads Removed (Purchased)"
 		remove_ads_btn.disabled = true
+	elif _billing == null:
+		remove_ads_btn.text = "Remove Ads (Google Play only)"
+		remove_ads_btn.disabled = true
+	elif _remove_ads_price.is_empty():
+		remove_ads_btn.text = "Remove Ads (loading...)"
+		remove_ads_btn.disabled = true
 	else:
-		remove_ads_btn.text = "⭐ Remove Ads"
+		remove_ads_btn.text = "⭐ Remove Ads (%s)" % _remove_ads_price
 		remove_ads_btn.disabled = false
 
 func _on_music_toggled() -> void:
@@ -58,29 +76,40 @@ func _on_sfx_toggled() -> void:
 	_update_settings_ui()
 
 func _on_remove_ads_pressed() -> void:
-	if Engine.has_singleton("GodotGooglePlayBilling"):
-		var billing = Engine.get_singleton("GodotGooglePlayBilling")
-		billing.purchase("remove_ads")
-	else:
-		# Fallback for testing on PC
-		GameManager.ads_removed = true
+	if _billing == null or GameManager.ads_removed or _remove_ads_price.is_empty():
+		return
+	remove_ads_btn.disabled = true
+	_billing.call("purchaseRemoveAds")
+
+func _on_product_info(price: String) -> void:
+	_remove_ads_price = price
+	_update_settings_ui()
+
+func _on_purchase_completed() -> void:
+	_set_ads_removed(true)
+
+func _on_ownership_checked(owned: bool) -> void:
+	_set_ads_removed(owned)
+
+func _set_ads_removed(owned: bool) -> void:
+	if GameManager.ads_removed != owned:
+		GameManager.ads_removed = owned
 		GameManager.save_progress()
+	if owned:
 		AdManager.hide_banner()
+	else:
+		AdManager.show_banner()
+	_update_settings_ui()
+
+func _on_purchase_pending() -> void:
+	remove_ads_btn.text = "Purchase pending in Google Play"
+	remove_ads_btn.disabled = true
+
+func _on_purchase_failed(message: String) -> void:
+	remove_ads_btn.text = message
+	remove_ads_btn.disabled = true
+	await get_tree().create_timer(2.5).timeout
+	if is_inside_tree():
 		_update_settings_ui()
-		print("[IAP] Simulated remove_ads purchase!")
 
-func _on_billing_connected() -> void:
-	var billing = Engine.get_singleton("GodotGooglePlayBilling")
-	billing.queryPurchases("inapp")
 
-func _on_purchases_updated(purchases: Array) -> void:
-	for purchase in purchases:
-		if purchase.get("sku", "") == "remove_ads" or purchase.get("product_id", "") == "remove_ads":
-			if purchase.get("purchase_state", 0) == 1: # PURCHASED
-				GameManager.ads_removed = true
-				GameManager.save_progress()
-				AdManager.hide_banner()
-				_update_settings_ui()
-				var billing = Engine.get_singleton("GodotGooglePlayBilling")
-				if not purchase.get("is_acknowledged", false):
-					billing.acknowledgePurchase(purchase.get("purchase_token"))

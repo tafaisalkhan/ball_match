@@ -1,0 +1,19 @@
+TubeBall source backup
+
+Included:
+- Godot project settings and Android export settings
+- Game scripts, scenes, data, assets, and AdMob add-on
+- Android release signing keystore (required to publish updates to the same app)
+- Privacy policy and project icon
+
+Intentionally excluded because they are generated, disposable, or unrelated:
+- .godot/ import/editor cache
+- android/ Gradle template, dependency cache, and build outputs
+- apk_extract/
+- scratch_levels.py
+- test_script.gd and test_script.gd.uid
+
+To restore, extract the archive into a new folder and open project.godot in Godot.
+Install the matching Godot Android build template before exporting Android builds.
+
+Security: release.keystore is sensitive. Store the archive securely and do not share it publicly.

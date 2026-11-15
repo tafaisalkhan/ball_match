@@ -1,7 +1,8 @@
-[gd_scene load_steps=7 format=3 uid="uid://main_menu"]
+[gd_scene load_steps=9 format=3 uid="uid://main_menu"]
 
 [ext_resource type="Script" path="res://scripts/ui/MainMenu.gd" id="1_script"]
 [ext_resource type="FontFile" uid="uid://font_lilita" path="res://assets/fonts/LilitaOne-Regular.ttf" id="2_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/app-icon.svg" id="3_icon"]
 
 [sub_resource type="Gradient" id="Gradient_bg"]
 colors = PackedColorArray(0.05, 0.03, 0.15, 1, 0.1, 0.06, 0.28, 1)
@@ -40,6 +41,20 @@ corner_radius_top_right = 24
 corner_radius_bottom_right = 24
 corner_radius_bottom_left = 24
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_daily"]
+bg_color = Color(0.64, 0.30, 0.08, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.79, 0.33, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+shadow_size = 12
+shadow_color = Color(0, 0, 0, 0.35)
+
 [node name="MainMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -72,11 +87,13 @@ layout_mode = 2
 theme_override_constants/separation = 36
 alignment = 1
 
-[node name="EmojiLabel" type="Label" parent="CenterContainer/VBoxContainer"]
-	layout_mode = 2
-	theme_override_font_sizes/font_size = 120
-	text = "🎱"
-	horizontal_alignment = 1
+[node name="GameIcon" type="TextureRect" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 280)
+size_flags_horizontal = 4
+texture = ExtResource("3_icon")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 	layout_mode = 2
@@ -111,6 +128,18 @@ Quest"
 	theme_override_colors/font_color = Color(1, 1, 1, 1)
 	text = "▶  PLAY"
 
+[node name="DailyButton" type="Button" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(450, 100)
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 43
+theme_override_styles/normal = SubResource("StyleBox_daily")
+theme_override_styles/hover = SubResource("StyleBox_daily")
+theme_override_styles/pressed = SubResource("StyleBox_daily")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "★ DAILY CHALLENGE"
+
 [node name="SettingsButton" type="Button" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
 custom_minimum_size = Vector2(450, 100)
@@ -135,6 +164,7 @@ text = "⚙ Settings"
 	text = "✕  Quit"
 
 [connection signal="pressed" from="CenterContainer/VBoxContainer/PlayButton" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/DailyButton" to="." method="_on_daily_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/SettingsButton" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/QuitButton" to="." method="_on_quit_pressed"]
 
@@ -195,7 +225,7 @@ theme_override_styles/normal = SubResource("StyleBox_quit")
 theme_override_styles/hover = SubResource("StyleBox_quit")
 theme_override_styles/pressed = SubResource("StyleBox_quit")
 theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
-text = "⭐ Remove Ads"
+text = "⭐ Remove Ads ($4.99)"
 
 [node name="CloseSettingsButton" type="Button" parent="SettingsPanel/CenterContainer/VBox"]
 layout_mode = 2
@@ -210,6 +240,7 @@ text = "Close"
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/SFXButton" to="." method="_on_sfx_toggled"]
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/RemoveAdsButton" to="." method="_on_remove_ads_pressed"]
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/CloseSettingsButton" to="." method="_on_close_settings_pressed"]
+
 
 
 

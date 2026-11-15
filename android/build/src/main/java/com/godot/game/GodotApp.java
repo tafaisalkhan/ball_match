@@ -32,6 +32,10 @@ package com.godot.game;
 
 import org.godotengine.godot.Godot;
 import org.godotengine.godot.GodotActivity;
+import org.godotengine.godot.plugin.GodotPlugin;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import android.os.Bundle;
 import android.util.Log;
@@ -44,6 +48,18 @@ import androidx.core.splashscreen.SplashScreen;
  * Feel free to extend and modify this class for your custom logic.
  */
 public class GodotApp extends GodotActivity {
+	private PlayBillingPlugin playBillingPlugin;
+
+	@Override
+	public Set<GodotPlugin> getHostPlugins(Godot godot) {
+		Set<GodotPlugin> plugins = new HashSet<>(super.getHostPlugins(godot));
+		if (playBillingPlugin == null) {
+			playBillingPlugin = new PlayBillingPlugin(godot, this);
+		}
+		plugins.add(playBillingPlugin);
+		return plugins;
+	}
+
 	static {
 		// .NET libraries.
 		if (BuildConfig.FLAVOR.equals("mono")) {
@@ -67,11 +83,16 @@ public class GodotApp extends GodotActivity {
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
-		SplashScreen.installSplashScreen(this);
+		SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
 		EdgeToEdge.enable(this);
 		super.onCreate(savedInstanceState);
 		DailyNotificationManager.requestPermission(this);
 		DailyNotificationManager.scheduleDailyAlarm(this);
+
+		Godot godot = getGodot();
+		if (godot != null && godot.getDisableGodotSplash()) {
+			splashScreen.setKeepOnScreenCondition(() -> godot.getRunStatus() != Godot.RunStatus.STARTED);
+		}
 	}
 
 	@Override
@@ -93,5 +114,10 @@ public class GodotApp extends GodotActivity {
 			// successfully, otherwise they fail when the process crashes.
 			super.onGodotForceQuit(instance);
 		}
+	}
+
+	@Override
+	protected boolean isPiPEnabled() {
+		return true;
 	}
 }

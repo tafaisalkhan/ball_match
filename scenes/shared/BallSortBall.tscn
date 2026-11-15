@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3 uid="uid://ball_sort_ball"]
 
 [ext_resource type="Script" path="res://scripts/BallSortBall.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/balls/ball.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/balls/standard/red.png" id="2_tex"]
 
 [node name="BallSortBall" type="Node2D"]
 script = ExtResource("1_script")
@@ -18,3 +18,4 @@ offset_bottom = 400.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
+

@@ -20,15 +20,32 @@ var _pending_unlock_id: String = ""
 const TAP_MAX_DISTANCE := 20.0
 
 func _ready() -> void:
+	# Check if all other modes are started
+	var all_completed = true
+	for m in modes:
+		if GameManager.saved_levels.get(m["id"], 0) == 0:
+			all_completed = false
+			break
+	if all_completed:
+		var has_arcade = false
+		for m in modes:
+			if m["id"] == "arcade": has_arcade = true
+		if not has_arcade:
+			modes.append({"id": "arcade", "name": "Arcade Mode"})
+
 	if has_node("Background"):
 		GameManager.apply_theme_background($Background, true)
 	AdManager.show_banner()
+	AudioManager.play_menu_bgm()
 	AdManager.rewarded_video_completed.connect(_on_reward_earned)
+	AdManager.rewarded_video_failed.connect(_on_reward_failed)
 	_build_menu()
 
 func _exit_tree() -> void:
 	if AdManager.rewarded_video_completed.is_connected(_on_reward_earned):
 		AdManager.rewarded_video_completed.disconnect(_on_reward_earned)
+	if AdManager.rewarded_video_failed.is_connected(_on_reward_failed):
+		AdManager.rewarded_video_failed.disconnect(_on_reward_failed)
 
 func _build_menu() -> void:
 	for child in hbox.get_children():
@@ -100,7 +117,7 @@ func _build_menu() -> void:
 		progress_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_child(progress_label)
 
-		var is_unlocked = mode["id"] in GameManager.unlocked_session_modes
+		var is_unlocked = mode["id"] in GameManager.unlocked_modes
 
 		var play_label = Label.new()
 		if is_unlocked:
@@ -184,16 +201,40 @@ func _get_random_texture(theme: String) -> Texture2D:
 
 func _on_reward_earned() -> void:
 	if _pending_unlock_id != "":
-		GameManager.unlocked_session_modes.append(_pending_unlock_id)
+		GameManager.unlock_mode(_pending_unlock_id)
+		var unlocked_id = _pending_unlock_id
 		_pending_unlock_id = ""
 		_build_menu()
+		GameManager.start_theme_game(unlocked_id)
+
+func _on_reward_failed() -> void:
+	_pending_unlock_id = ""
+	_show_ad_unavailable()
+
+func _show_ad_unavailable() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "Ad unavailable"
+	dialog.dialog_text = "The reward ad is not ready. Please try again later."
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
+	dialog.popup_centered()
 
 func _on_mode_pressed(id: String) -> void:
-	if id in GameManager.unlocked_session_modes:
+	if id in GameManager.unlocked_modes:
 		GameManager.start_theme_game(id)
 	else:
+		if _pending_unlock_id != "":
+			return
 		_pending_unlock_id = id
-		AdManager.show_rewarded_video()
+		if not AdManager.show_rewarded_video():
+			_pending_unlock_id = ""
+			_show_ad_unavailable()
 
 func _on_back_pressed() -> void:
 	GameManager.go_main_menu()
+
+
+
+
+

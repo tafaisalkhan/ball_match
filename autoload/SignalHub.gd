@@ -29,4 +29,5 @@ signal animal_placement_accepted(tube: Node, ball: Node)
 # ─── UI Feedback ──────────────────────────────────────────────────────────────
 signal show_message(text: String, color: Color)
 signal score_changed(new_score: int)
+signal coins_changed(new_balance: int)
 signal stars_earned(count: int)

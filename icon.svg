@@ -1,84 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
-<defs>
-  <radialGradient id="bg" cx="50%" cy="35%" r="80%">
-    <stop offset="0" stop-color="#243b73"/><stop offset="0.55" stop-color="#101a3d"/><stop offset="1" stop-color="#060a1c"/>
-  </radialGradient>
-  <radialGradient id="ballRed" cx="30%" cy="25%"><stop stop-color="#ff7b7b"/><stop offset=".35" stop-color="#f21d3a"/><stop offset="1" stop-color="#8b0620"/></radialGradient>
-  <radialGradient id="ballBlue" cx="30%" cy="25%"><stop stop-color="#8be9ff"/><stop offset=".35" stop-color="#1597ff"/><stop offset="1" stop-color="#063b9b"/></radialGradient>
-  <radialGradient id="ballGold" cx="30%" cy="25%"><stop stop-color="#fff4a8"/><stop offset=".35" stop-color="#ffc928"/><stop offset="1" stop-color="#a85b00"/></radialGradient>
-  <radialGradient id="ballGreen" cx="30%" cy="25%"><stop stop-color="#b8ff9b"/><stop offset=".35" stop-color="#32d45b"/><stop offset="1" stop-color="#08752f"/></radialGradient>
-  <radialGradient id="ballPurple" cx="30%" cy="25%"><stop stop-color="#f0b0ff"/><stop offset=".35" stop-color="#9c42ff"/><stop offset="1" stop-color="#4c087f"/></radialGradient>
-  <linearGradient id="title" x1="0" x2="1"><stop stop-color="#6de7ff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#ffd43b"/></linearGradient>
-  <filter id="glow"><feGaussianBlur stdDeviation="18" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  <filter id="shadow"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="18"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-
-<rect width="1080" height="1920" fill="url(#bg)"/>
-
-<!-- decorative stars -->
-<g fill="#fff" opacity=".8">
-  <circle cx="90" cy="170" r="4"/><circle cx="960" cy="240" r="5"/><circle cx="150" cy="510" r="3"/>
-  <circle cx="930" cy="620" r="3"/><circle cx="80" cy="1010" r="5"/><circle cx="1000" cy="1120" r="4"/>
-  <circle cx="150" cy="1420" r="3"/><circle cx="900" cy="1500" r="5"/>
-</g>
-
-<!-- title -->
-<text x="540" y="250" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900"
-      font-size="108" letter-spacing="8" fill="url(#title)" stroke="#06112f" stroke-width="12" paint-order="stroke">
-  BALL BLAST
-</text>
-<text x="540" y="325" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700"
-      font-size="34" letter-spacing="9" fill="#bfeaff">PUZZLE ADVENTURE</text>
-
-<!-- glowing orbit -->
-<ellipse cx="540" cy="930" rx="390" ry="510" fill="none" stroke="#42cfff" stroke-width="4" opacity=".25"/>
-<ellipse cx="540" cy="930" rx="310" ry="430" fill="none" stroke="#a56cff" stroke-width="3" opacity=".18"/>
-
-<!-- balls -->
-<g filter="url(#shadow)">
-  <!-- red -->
-  <circle cx="270" cy="650" r="145" fill="url(#ballRed)" stroke="#ff9aa8" stroke-width="7"/>
-  <ellipse cx="225" cy="595" rx="55" ry="30" fill="#fff" opacity=".72" transform="rotate(-25 225 595)"/>
-  <path d="M175 710 Q270 770 365 700" fill="none" stroke="#ff7b8d" stroke-width="8" opacity=".45"/>
-
-  <!-- blue -->
-  <circle cx="810" cy="650" r="145" fill="url(#ballBlue)" stroke="#9eefff" stroke-width="7"/>
-  <ellipse cx="765" cy="595" rx="55" ry="30" fill="#fff" opacity=".72" transform="rotate(-25 765 595)"/>
-  <path d="M715 710 Q810 770 905 700" fill="none" stroke="#8eeaff" stroke-width="8" opacity=".45"/>
-
-  <!-- gold center -->
-  <circle cx="540" cy="850" r="190" fill="url(#ballGold)" stroke="#fff0a0" stroke-width="9"/>
-  <ellipse cx="480" cy="780" rx="72" ry="38" fill="#fff" opacity=".78" transform="rotate(-25 480 780)"/>
-  <circle cx="540" cy="850" r="118" fill="none" stroke="#fff1a0" stroke-width="7" opacity=".45"/>
-
-  <!-- green -->
-  <circle cx="250" cy="1110" r="140" fill="url(#ballGreen)" stroke="#b6ffbd" stroke-width="7"/>
-  <ellipse cx="208" cy="1060" rx="52" ry="28" fill="#fff" opacity=".7" transform="rotate(-25 208 1060)"/>
-
-  <!-- purple -->
-  <circle cx="830" cy="1110" r="140" fill="url(#ballPurple)" stroke="#edb9ff" stroke-width="7"/>
-  <ellipse cx="788" cy="1060" rx="52" ry="28" fill="#fff" opacity=".7" transform="rotate(-25 788 1060)"/>
-
-  <!-- lower cyan -->
-  <circle cx="540" cy="1280" r="155" fill="url(#ballBlue)" stroke="#b7f7ff" stroke-width="8"/>
-  <ellipse cx="492" cy="1225" rx="58" ry="30" fill="#fff" opacity=".75" transform="rotate(-25 492 1225)"/>
-</g>
-
-<!-- center icon -->
-<g transform="translate(540 850)">
-  <circle r="72" fill="#ffffff" opacity=".16"/>
-  <path d="M-48 0 L-12 36 L58 -45" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-
-<!-- bottom panel -->
-<rect x="145" y="1515" width="790" height="230" rx="70" fill="#081331" stroke="#55dfff" stroke-width="5" opacity=".94"/>
-<text x="540" y="1600" text-anchor="middle" font-family="Arial, sans-serif" font-size="34"
-      font-weight="700" fill="#8feaff" letter-spacing="5">MATCH • SORT • WIN</text>
-<text x="540" y="1675" text-anchor="middle" font-family="Arial, sans-serif" font-size="58"
-      font-weight="900" fill="#fff">READY TO PLAY?</text>
-
-<!-- button -->
-<rect x="285" y="1740" width="510" height="115" rx="58" fill="url(#title)" stroke="#fff" stroke-width="6" filter="url(#glow)"/>
-<text x="540" y="1815" text-anchor="middle" font-family="Arial, sans-serif" font-size="48"
-      font-weight="900" fill="#081331">PLAY</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#302478"/><stop offset=".55" stop-color="#17275f"/><stop offset="1" stop-color="#0b1234"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#8a6dff" stop-opacity=".5"/><stop offset="1" stop-color="#8a6dff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gold" cx="29%" cy="18%" r="85%"><stop stop-color="#fff7bb"/><stop offset=".34" stop-color="#ffd35e"/><stop offset=".74" stop-color="#ff9a2e"/><stop offset="1" stop-color="#b95521"/></radialGradient>
+    <radialGradient id="cyan" cx="28%" cy="17%" r="86%"><stop stop-color="#e5ffff"/><stop offset=".33" stop-color="#74ebff"/><stop offset=".73" stop-color="#28a9ef"/><stop offset="1" stop-color="#215bbf"/></radialGradient>
+    <radialGradient id="pink" cx="28%" cy="18%" r="86%"><stop stop-color="#ffe8fb"/><stop offset=".32" stop-color="#ff91dc"/><stop offset=".72" stop-color="#e842a9"/><stop offset="1" stop-color="#922c8c"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="110" fill="url(#bg)"/>
+  <circle cx="249" cy="252" r="249" fill="url(#halo)"/>
+  <path d="M100 263C90 171 150 93 239 75" fill="none" stroke="#9f9aff" stroke-opacity=".62" stroke-width="18" stroke-linecap="round"/>
+  <path d="M314 78C383 97 424 150 423 218" fill="none" stroke="#7fbaff" stroke-opacity=".5" stroke-width="13" stroke-linecap="round"/>
+  <path d="M427 316C425 397 363 446 286 450" fill="none" stroke="#ffc573" stroke-opacity=".63" stroke-width="17" stroke-linecap="round"/>
+  <path d="M214 442C147 429 100 386 85 328" fill="none" stroke="#9dcfff" stroke-opacity=".45" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="252" cy="164" r="92" fill="#080d32" opacity=".35"/>
+  <circle cx="148" cy="350" r="94" fill="#080d32" opacity=".4"/>
+  <circle cx="360" cy="345" r="94" fill="#080d32" opacity=".4"/>
+  <circle cx="252" cy="153" r="91" fill="url(#gold)" stroke="#ffe8a4" stroke-width="5"/>
+  <circle cx="148" cy="338" r="94" fill="url(#cyan)" stroke="#b8f8ff" stroke-width="5"/>
+  <circle cx="360" cy="333" r="92" fill="url(#pink)" stroke="#ffc5ef" stroke-width="5"/>
+  <ellipse cx="217" cy="107" rx="33" ry="17" transform="rotate(-32 217 107)" fill="#fff" opacity=".56"/>
+  <ellipse cx="110" cy="291" rx="35" ry="18" transform="rotate(-32 110 291)" fill="#fff" opacity=".52"/>
+  <ellipse cx="323" cy="288" rx="33" ry="17" transform="rotate(-32 323 288)" fill="#fff" opacity=".52"/>
+  <circle cx="393" cy="97" r="5" fill="#fff2bc"/>
+  <circle cx="70" cy="209" r="4" fill="#bde9ff"/>
+  <circle cx="449" cy="399" r="4" fill="#ffd2f1"/>
 </svg>

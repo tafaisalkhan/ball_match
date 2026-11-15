@@ -21,16 +21,18 @@ import java.util.Calendar;
 
 public class DailyNotificationManager extends BroadcastReceiver {
     private static final String TAG = "DailyNotification";
-    public static final String CHANNEL_ID = "daily_memory_challenge_channel";
+    public static final String CHANNEL_ID = "ball_sort_daily_reminders";
     public static final int NOTIFICATION_ID = 1001;
-    public static final int EVENING_HOUR = 19; // 7:00 PM
+    public static final int EVENING_HOUR = 19;
+    public static final int EVENING_MINUTE = 30;
 
     @Override
     public void onReceive(Context context, Intent intent) {
         Log.d(TAG, "onReceive triggered!");
         
-        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
-            Log.d(TAG, "Boot completed: Rescheduling daily notification alarm.");
+        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
+            Log.d(TAG, "System event: Rescheduling daily notification alarm.");
             scheduleDailyAlarm(context);
             return;
         }
@@ -51,8 +53,8 @@ public class DailyNotificationManager extends BroadcastReceiver {
 
     public static void createNotificationChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            CharSequence name = "Daily Memory Challenge";
-            String description = "Daily reminders to keep your memory sharp";
+            CharSequence name = "Daily Ball Sort Reminder";
+            String description = "One evening reminder to play Ball Sort";
             int importance = NotificationManager.IMPORTANCE_HIGH; // HIGH importance for banner popups
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID, name, importance);
             channel.setDescription(description);
@@ -81,11 +83,11 @@ public class DailyNotificationManager extends BroadcastReceiver {
         Calendar calendar = Calendar.getInstance();
         calendar.setTimeInMillis(System.currentTimeMillis());
         calendar.set(Calendar.HOUR_OF_DAY, EVENING_HOUR);
-        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.MINUTE, EVENING_MINUTE);
         calendar.set(Calendar.SECOND, 0);
         calendar.set(Calendar.MILLISECOND, 0);
 
-        // If time is past 7:00 PM today, schedule for 7:00 PM tomorrow
+        // If 7:30 PM has passed today, schedule tomorrow.
         if (calendar.getTimeInMillis() <= System.currentTimeMillis()) {
             calendar.add(Calendar.DAY_OF_YEAR, 1);
         }

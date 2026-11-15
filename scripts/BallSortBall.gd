@@ -58,20 +58,76 @@ func apply_texture(key: String) -> void:
 	if label  == null: label  = get_node_or_null("Label") as Label
 	_apply_texture()
 
+var is_mystery: bool = false
+var has_been_revealed: bool = false
+
+func set_mystery(state: bool) -> void:
+	if state == false:
+		has_been_revealed = true
+		
+	# If the ball was already revealed to the player, it should never turn back into a '?'
+	if has_been_revealed and state == true:
+		return
+		
+	if is_mystery == state: return
+	is_mystery = state
+	
+	_apply_texture()
+
 func _apply_texture() -> void:
+	if is_mystery:
+		# Use a dark charcoal color so it stands out strongly against ANY background
+		ball_color = Color(0.15, 0.15, 0.18, 0.95)
+		if sprite:
+			var q_path = "res://assets/balls/ball_question.png"
+			if not ResourceLoader.exists(q_path):
+				q_path = "res://assets/balls/ball.png" # Fallback to standard if no question mark exists
+			var tex = load(q_path)
+			sprite.texture = tex
+			sprite.self_modulate = ball_color
+			
+			if tex != null:
+				var tex_size = tex.get_size()
+				if tex_size.x > 0:
+					var scale_factor = 259.0 / tex_size.x
+					sprite.scale = Vector2(scale_factor, scale_factor)
+		if label:
+			label.visible = true
+			label.text = "?"
+			label.add_theme_color_override("font_color", Color.WHITE)
+			label.add_theme_color_override("font_outline_color", Color.BLACK)
+			label.add_theme_constant_override("outline_size", 24) # Thick black outline for perfect visibility
+			label.add_theme_font_size_override("font_size", 140)  # Make it slightly bigger
+		return
+
 	ball_color = COLOR_MAP.get(ball_key, Color.WHITE)
 	var theme  = GameManager.current_ball_theme
 	var path   = _resolve_path(theme, ball_key)
 
 	if sprite:
+		var tex: Texture2D = null
 		if path != "" and ResourceLoader.exists(path):
-			sprite.texture       = load(path)
+			tex = load(path)
 			sprite.self_modulate = Color.WHITE
 		else:
-			sprite.texture       = load("res://assets/balls/ball.png")
-			sprite.self_modulate = ball_color
+			var fallback = _resolve_path("standard", ball_key)
+			if fallback != "" and ResourceLoader.exists(fallback):
+				tex = load(fallback)
+				sprite.self_modulate = Color.WHITE
+			else:
+				# Emergency fallback - load the red ball and tint it!
+				tex = load("res://assets/balls/standard/red.png")
+				sprite.self_modulate = ball_color
+				
+		sprite.texture = tex
+		if tex != null:
+			# Normalize scale so all balls match the standard 259x251 size visually
+			var tex_size = tex.get_size()
+			if tex_size.x > 0:
+				var scale_factor = 259.0 / tex_size.x
+				sprite.scale = Vector2(scale_factor, scale_factor)
 	if label:
-		label.visible = false  # Hide label — we always use textures
+		label.visible = false
 
 func _resolve_path(theme: String, key: String) -> String:
 	match theme:

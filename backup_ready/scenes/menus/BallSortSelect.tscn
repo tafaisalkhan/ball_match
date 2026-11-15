@@ -1,0 +1,137 @@
+[gd_scene load_steps=4 format=3 uid="uid://ball_sort_select"]
+
+[ext_resource type="Script" path="res://scripts/ui/BallSortSelect.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://font_lilita" path="res://assets/fonts/LilitaOne-Regular.ttf" id="2_font"]
+
+
+[sub_resource type="Gradient" id="Gradient_bg"]
+colors = PackedColorArray(0.05, 0.03, 0.15, 1, 0.1, 0.06, 0.28, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bg"]
+gradient = SubResource("Gradient_bg")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+width = 512
+height = 512
+
+[node name="BallSortSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture2D_bg")
+expand_mode = 1
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 50
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 72
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "🏀 Ball Only"
+horizontal_alignment = 1
+
+[node name="ThemeSelection" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 15
+alignment = 1
+
+[node name="ThemeLabel" type="Label" parent="CenterContainer/VBoxContainer/ThemeSelection"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.8, 0.85, 1.0, 1)
+text = "Select Ball Theme:"
+horizontal_alignment = 1
+
+[node name="ThemeGrid" type="GridContainer" parent="CenterContainer/VBoxContainer/ThemeSelection"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 15
+columns = 2
+
+[node name="ThemeStandardBtn" type="Button" parent="CenterContainer/VBoxContainer/ThemeSelection/ThemeGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(270, 75)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 28
+toggle_mode = true
+button_pressed = true
+text = "🏀 Standard"
+
+[node name="ThemeSeasonBtn" type="Button" parent="CenterContainer/VBoxContainer/ThemeSelection/ThemeGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(270, 75)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 28
+toggle_mode = true
+text = "🍂 Season"
+
+[node name="ThemePlanetsBtn" type="Button" parent="CenterContainer/VBoxContainer/ThemeSelection/ThemeGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(270, 75)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 28
+toggle_mode = true
+text = "🪐 Planets"
+
+[node name="ThemeMiscBtn" type="Button" parent="CenterContainer/VBoxContainer/ThemeSelection/ThemeGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(270, 75)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 28
+toggle_mode = true
+text = "🎲 Misc"
+
+[node name="ThemeSportsBtn" type="Button" parent="CenterContainer/VBoxContainer/ThemeSelection/ThemeGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(270, 75)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 28
+toggle_mode = true
+text = "⚽ Sports"
+
+[node name="NumberSortButton" type="Button" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 130)
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 52
+text = "🔢  Number Sort"
+
+[node name="BackButton" type="Button" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 100)
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 42
+text = "← Back"
+
+
+[connection signal="pressed" from="CenterContainer/VBoxContainer/NumberSortButton" to="." method="_on_number_sort_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/BackButton"       to="." method="_on_back_pressed"]

@@ -1,10 +1,6 @@
 extends Control
 ## SplashScreen — Shows logo for 2 seconds then fades to MainMenu.
 
-@onready var logo_label: Label       = $CenterContainer/VBoxContainer/LogoLabel
-@onready var sub_label:  Label       = $CenterContainer/VBoxContainer/SubLabel
-@onready var anim:       AnimationPlayer = $AnimationPlayer
-
 func _ready() -> void:
 	if has_node("Background"):
 		GameManager.apply_theme_background($Background, true)

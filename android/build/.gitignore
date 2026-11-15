@@ -3,6 +3,3 @@ build/
 assets/
 intermediates/
 outputs/
-
-libs/debug/godot-lib.template_debug.aar
-libs/release/godot-lib.template_release.aar

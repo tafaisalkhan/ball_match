@@ -10,8 +10,8 @@ config_version=5
 
 [admob]
 
-general/android/app_id="ca-app-pub-1852108665659812~9524671187"
-general/ios/app_id="ca-app-pub-1852108665659812~9524671187"
+general/android/app_id="ca-app-pub-3940256099942544~3347511713"
+general/ios/app_id="ca-app-pub-3940256099942544~3347511713"
 
 [animation]
 
@@ -21,10 +21,11 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Ball Match Quest"
 run/main_scene="res://scenes/splash/SplashScreen.tscn"
-config/features=PackedStringArray("4.6", "Mobile")
+config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.05, 0.03, 0.15, 1)
 boot_splash/show_image=false
-config/admob_app_id="ca-app-pub-1852108665659812~9524671187"
+config/icon="res://assets/ui/app-icon.svg"
+config/admob_app_id="ca-app-pub-3940256099942544~3347511713"
 
 [autoload]
 
@@ -32,7 +33,6 @@ SignalHub="*res://autoload/SignalHub.gd"
 GameManager="*res://autoload/GameManager.gd"
 AudioManager="*res://autoload/AudioManager.gd"
 AdManager="*res://autoload/AdManager.gd"
-NotificationManager="*res://autoload/NotificationManager.gd"
 
 [display]
 
@@ -56,4 +56,3 @@ locale/translations=PackedStringArray("res://addons/admob/gdscript/sample/transl
 
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
-

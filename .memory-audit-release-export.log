@@ -1,0 +1,137 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+[   0% ] first_scan_filesystem | Started Project initialization (5 steps)
+[   0% ] first_scan_filesystem | Scanning file structure...
+WARNING: Detected another project.godot at res://backup_ready. The folder will be ignored.
+   at: _should_skip_directory (editor/file_system/editor_file_system.cpp:3469)
+[  16% ] first_scan_filesystem | Loading global class names...
+[  33% ] first_scan_filesystem | Verifying GDExtensions...
+[  50% ] first_scan_filesystem | Creating autoload scripts...
+[  66% ] first_scan_filesystem | Initializing plugins...
+[  83% ] first_scan_filesystem | Starting file scan...
+[ DONE ] first_scan_filesystem
+
+[   0% ] reimport | Started (Re)Importing Assets (1 steps)
+[   0% ] reimport | Preparing files to reimport...
+[   0% ] reimport | Executing pre-reimport operations...
+[   0% ] reimport | .device-check.png
+[  50% ] reimport | Finalizing Asset Import...
+[ DONE ] reimport
+
+[   0% ] reimport | Started (Re)Importing Assets (1 steps)
+[   0% ] reimport | Executing post-reimport operations...
+[ DONE ] reimport
+
+Exporting Poing AdMob '.cfg' file
+[   0% ] export | Started Exporting for Android (105 steps)
+0 param: --xr_mode_regular
+1 param: --xr-mode
+2 param: off
+3 param: --fullscreen
+4 param: --background_color
+5 param: #000000
+Using text server data from export templates.
+ERROR: Export: Building of Android project failed, check output for the error:
+
+
+> Configure project :
+WARNING: The option setting 'android.overridePathCheck=true' is experimental.
+The current default is 'false'.
+WARNING: We recommend using a newer Android Gradle plugin to use compileSdk = 36
+
+This Android Gradle plugin (8.6.1) was tested up to compileSdk = 35.
+
+You are strongly encouraged to update your project to use a newer
+Android Gradle plugin that has been tested with compileSdk = 36.
+
+If you are already using the latest version of the Android Gradle plugin,
+you may need to wait until a newer version with support for compileSdk = 36 is available.
+
+For more information refer to the compatibility table:
+https://d.android.com/r/tools/api-level-support
+
+To suppress this warning, add/update
+    android.suppressUnsupportedCompileSdk=36
+to this project's gradle.properties.
+
+> Task :validateJavaVersion UP-TO-DATE
+> Task :clean
+> Task :assetPackInstallTime:clean UP-TO-DATE
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :preBuild UP-TO-DATE
+> Task :preStandardReleaseBuild UP-TO-DATE
+> Task :generateStandardReleaseBuildConfig
+> Task :generateStandardReleaseResValues
+> Task :checkStandardReleaseAarMetadata
+> Task :mapStandardReleaseSourceSetPaths
+> Task :generateStandardReleaseResources
+> Task :mergeStandardReleaseResources
+> Task :packageStandardReleaseResources
+> Task :createStandardReleaseCompatibleScreenManifests
+> Task :extractDeepLinksStandardRelease
+> Task :parseStandardReleaseLocalResources
+
+> Task :processStandardReleaseMainManifest
+C:\Users\Supreme Traders\Documents\project\godot\tubeball_complete\android\build\src\release\AndroidManifest.xml:11:5-132 Warning:
+	uses-feature#android.hardware.vulkan.level was tagged at AndroidManifest.xml:11 to replace another declaration but no other declaration present
+C:\Users\Supreme Traders\Documents\project\godot\tubeball_complete\android\build\src\release\AndroidManifest.xml:12:5-140 Warning:
+	uses-feature#android.hardware.vulkan.version was tagged at AndroidManifest.xml:12 to replace another declaration but no other declaration present
+C:\Users\Supreme Traders\Documents\project\godot\tubeball_complete\android\build\src\release\AndroidManifest.xml:23:9-114 Warning:
+	meta-data#org.godotengine.rendering.method was tagged at AndroidManifest.xml:23 to replace another declaration but no other declaration present
+C:\Users\Supreme Traders\Documents\project\godot\tubeball_complete\android\build\src\release\AndroidManifest.xml:24:9-118 Warning:
+	meta-data#org.godotengine.editor.version was tagged at AndroidManifest.xml:24 to replace another declaration but no other declaration present
+
+> Task :processStandardReleaseManifest
+> Task :buildKotlinToolingMetadata
+> Task :javaPreCompileStandardRelease
+> Task :extractProguardFiles
+> Task :mergeStandardReleaseNativeDebugMetadata NO-SOURCE
+> Task :mergeStandardReleaseStartupProfile UP-TO-DATE
+> Task :checkStandardReleaseDuplicateClasses
+> Task :mergeStandardReleaseArtProfile
+> Task :mergeStandardReleaseShaders
+> Task :compileStandardReleaseShaders NO-SOURCE
+> Task :generateStandardReleaseAssets UP-TO-DATE
+> Task :mergeStandardReleaseAssets
+> Task :extractStandardReleaseVersionControlInfo
+> Task :desugarStandardReleaseFileDependencies
+> Task :collectStandardReleaseDependencies
+> Task :compressStandardReleaseAssets
+> Task :sdkStandardReleaseDependencyData
+> Task :mergeStandardReleaseJniLibFolders
+> Task :writeStandardReleaseAppMetadata
+> Task :writeStandardReleaseSigningConfigVersions
+> Task :processStandardReleaseManifestForPackage
+> Task :processStandardReleaseResources
+> Task :compileStandardReleaseKotlin NO-SOURCE
+> Task :mergeStandardReleaseNativeLibs
+> Task :compileStandardReleaseJavaWithJavac
+> Task :mergeExtDexStandardRelease
+> Task :generateStandardReleaseLintVitalReportModel
+> Task :lintVitalAnalyzeStandardRelease
+> Task :lintVitalAnalyzeStandardRelease FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':lintVitalAnalyzeStandardRelease'.
+> Could not resolve all files for configuration ':detachedConfiguration1'.
+   > Could not download kotlin-compiler-31.6.1.jar (com.android.tools.external.com-intellij:kotlin-compiler:31.6.1)
+      > Could not get resource 'https://dl.google.com/dl/android/maven2/com/android/tools/external/com-intellij/kotlin-compiler/31.6.1/kotlin-compiler-31.6.1.jar'.
+         > Could not GET 'https://dl.google.com/dl/android/maven2/com/android/tools/external/com-intellij/kotlin-compiler/31.6.1/kotlin-compiler-31.6.1.jar'.
+            > No such host is known (dl.google.com)
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 4m 18s
+37 actionable tasks: 35 executed, 2 up-to-date
+
+   at: add_message (./editor/export/editor_export_platform.h:255)
+[ DONE ] export
+
+ERROR: Project export for preset "Android" failed.
+   at: _fs_changed (editor/editor_node.cpp:1348)

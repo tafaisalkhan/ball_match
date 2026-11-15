@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/tubes/tube1_front.png" id="3_front"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_col"]
-size = Vector2(240, 680)
+size = Vector2(378, 995)
 
 [node name="ColorTube" type="Area2D"]
 scale = Vector2(0.48, 0.48)

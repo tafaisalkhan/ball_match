@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3 uid="uid://ball_sort_game"]
+[gd_scene load_steps=7 format=3 uid="uid://ball_sort_game"]
 
 [ext_resource type="Script" path="res://scripts/BallSortGame.gd" id="1_script"]
 [ext_resource type="FontFile" uid="uid://font_lilita" path="res://assets/fonts/LilitaOne-Regular.ttf" id="2_font"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ResultPopup.tscn" id="3_result"]
 
 
 [sub_resource type="Gradient" id="Gradient_bg"]
@@ -84,6 +85,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="ResultPopup" parent="CanvasLayer/UI" instance=ExtResource("3_result")]
 
 [node name="Header" type="Control" parent="CanvasLayer/UI"]
 layout_mode = 1
