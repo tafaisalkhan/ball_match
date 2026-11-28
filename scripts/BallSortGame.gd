@@ -18,6 +18,7 @@ var tube_scene := preload("res://scenes/shared/ColorTube.tscn")
 var ball_scene := preload("res://scenes/shared/BallSortBall.tscn")
 
 var level_data:       Dictionary     = {}
+var manual_sort := false
 var active_tubes:     Array[ColorTube] = []
 var selected_tube:    ColorTube       = null
 var total_moves:      int             = 0
@@ -30,6 +31,7 @@ var moving_balls: Array[BallSortBall] = []
 var active_move_count: int = 0
 
 const TUBE_SPACING := 240.0
+const GENERATED_LEVEL_START := 200
 const RETRY_COST := 20
 const EXTRA_TUBE_COST := 50
 
@@ -61,12 +63,13 @@ func _ready() -> void:
 		GameManager.apply_theme_background($BackgroundCanvasLayer/Background)
 	win_panel.visible = false
 	result_popup.hide()
-	AdManager.show_banner()
+	AdManager.hide_banner()
 	AudioManager.update_theme_audio()
 	call_deferred("_load_and_setup")
 
 func _load_and_setup() -> void:
 	var path = _get_level_path()
+	manual_sort = GameManager.current_level_index >= GENERATED_LEVEL_START
 	level_data = LevelLoader.get_level(path, GameManager.current_level_index)
 	if level_data.is_empty():
 		push_error("BallSortGame: No level data at: " + path)
@@ -89,6 +92,8 @@ func _setup_level() -> void:
 	for c in tubes_container.get_children(): c.queue_free()
 	active_tubes.clear()
 	_update_moves_label()
+	if manual_sort:
+		moves_label.text = "Tap a source, then a tube"
 
 	# Apply themed background
 	if has_node("BackgroundCanvasLayer/Background"):
@@ -99,7 +104,7 @@ func _setup_level() -> void:
 			level_label.text = "Daily Challenge"
 			level_label.add_theme_font_size_override("font_size", 48)
 		elif GameManager.current_ball_theme == "arcade":
-			level_label.text = "Arcade Mode"
+			level_label.text = "Arcade %d" % (GameManager.current_level_index - 199)
 		else:
 			level_label.text = "Level %d" % (GameManager.current_level_index + 1)
 
@@ -125,7 +130,13 @@ func _setup_level() -> void:
 				available_colors[i] = available_colors[j]
 				available_colors[j] = color
 		else:
-			available_colors.shuffle()
+			var color_rng := RandomNumberGenerator.new()
+			color_rng.seed = hash("%s:%d" % [GameManager.current_ball_theme, GameManager.current_level_index])
+			for i in range(available_colors.size() - 1, 0, -1):
+				var j := color_rng.randi_range(0, i)
+				var color = available_colors[i]
+				available_colors[i] = available_colors[j]
+				available_colors[j] = color
 		# Ensure we have at least 3
 		if available_colors.size() < 3:
 			available_colors.append_array(["red", "blue", "green"])
@@ -147,11 +158,11 @@ func _setup_level() -> void:
 					t_arr.append(ball_names[i])
 			tubes_state.append(t_arr)
 			
-		var shuffle_moves = 50 + int(GameManager.current_level_index / 3) * 20
+		var shuffle_moves = 50 + int(mini(GameManager.current_level_index, GENERATED_LEVEL_START) / 3) * 20
 		shuffle_moves = min(shuffle_moves, 250) # Cap complexity to prevent infinite generation time
 		
 		var daily_rng := RandomNumberGenerator.new()
-		daily_rng.seed = GameManager.get_daily_seed() if GameManager.current_ball_theme == "daily" else 0
+		daily_rng.seed = GameManager.get_daily_seed() if GameManager.current_ball_theme == "daily" else hash("%s:%d" % [GameManager.current_ball_theme, GameManager.current_level_index])
 		for _m in range(shuffle_moves):
 			# Find all valid reverse moves
 			var valid_moves = []
@@ -166,10 +177,12 @@ func _setup_level() -> void:
 						if from_idx == to_idx: continue
 						var t_to = tubes_state[to_idx]
 						if t_to.size() < capacity:
+							if manual_sort and t_to.size() == capacity - 1 and t_to.count(t_from[-1]) == t_to.size():
+								continue
 							valid_moves.append({"from": from_idx, "to": to_idx})
 							
 			if valid_moves.size() > 0:
-				var move = valid_moves[daily_rng.randi_range(0, valid_moves.size() - 1)] if GameManager.current_ball_theme == "daily" else valid_moves.pick_random()
+				var move = valid_moves[daily_rng.randi_range(0, valid_moves.size() - 1)]
 				var ball = tubes_state[move["from"]].pop_back()
 				tubes_state[move["to"]].append(ball)
 				
@@ -204,53 +217,84 @@ func _get_row_metrics(count: int, max_w: float) -> Dictionary:
 	if count <= 0: return {"scale": 0.48, "spacing": 0.0, "total_w": 0.0, "shelf_w": 0.0}
 	
 	var ideal_width = (max_w - float(count - 1) * min_gap) / float(count)
-	var scale_factor = min(0.48, ideal_width / base_width)
+	var difficulty := _board_difficulty()
+	var preferred_scale := lerpf(0.48, 0.30, difficulty)
+	var scale_factor := minf(preferred_scale, ideal_width / base_width)
 	
 	var physical_w = base_width * scale_factor
 	var max_possible_spacing = 0.0
 	if count > 1:
 		max_possible_spacing = (max_w - physical_w) / float(count - 1)
 		
-	var spacing = min(TUBE_SPACING, max_possible_spacing)
+	var compact_spacing := minf(TUBE_SPACING, max_possible_spacing)
+	var spacing := lerpf(compact_spacing, max_possible_spacing, difficulty)
 	var total_w = float(count - 1) * spacing
 	var shelf_w = total_w + physical_w + 60.0
 	
 	return {"scale": scale_factor, "spacing": spacing, "total_w": total_w, "shelf_w": shelf_w}
 
-func _position_tubes() -> void:
-	var num_tubes := active_tubes.size()
-	var max_row_width := 950.0
+func _board_rows(tube_count: int) -> Array[int]:
+	var row_count := 1 if tube_count <= 4 else (2 if tube_count <= 8 else 3)
+	var rows: Array[int] = []
+	for row in range(row_count):
+		rows.append(int(tube_count / row_count) + (1 if row < tube_count % row_count else 0))
+	return rows
 
-	if num_tubes <= 4:
-		var m = _get_row_metrics(num_tubes, max_row_width)
-		var start_x: float = -m.total_w * 0.5
-		for i in range(num_tubes):
-			active_tubes[i].scale = Vector2(m.scale, m.scale)
-			active_tubes[i].position = Vector2(start_x + float(i) * m.spacing, 0.0)
-	else:
-		var top_count := int(ceil(float(num_tubes) / 2.0))
-		var bot_count := num_tubes - top_count
-		
-		var mt = _get_row_metrics(top_count, max_row_width)
-		var top_sx: float = -mt.total_w * 0.5
-		for i in range(top_count):
-			active_tubes[i].scale = Vector2(mt.scale, mt.scale)
-			active_tubes[i].position = Vector2(top_sx + float(i) * mt.spacing, -280.0)
-			
-		var mb = _get_row_metrics(bot_count, max_row_width)
-		var bot_sx: float = -mb.total_w * 0.5
-		for i in range(bot_count):
-			active_tubes[top_count + i].scale = Vector2(mb.scale, mb.scale)
-			active_tubes[top_count + i].position = Vector2(bot_sx + float(i) * mb.spacing, 280.0)
+func _board_difficulty() -> float:
+	return clampf(float(GameManager.current_level_index) / 100.0, 0.0, 1.0)
+
+func _row_y(index: int, row_count: int) -> float:
+	var compact_gap := 475.0 if row_count == 3 else 560.0
+	var spread_gap := 530.0 if row_count == 3 else 700.0
+	var gap := lerpf(compact_gap, spread_gap, _board_difficulty())
+	return (float(index) - (row_count - 1) * 0.5) * gap
+
+func _position_tubes() -> void:
+	var rows := _board_rows(active_tubes.size())
+	var tube_index := 0
+	tubes_container.position.y = 210.0 if rows.size() == 3 else 330.0
+	for row_index in range(rows.size()):
+		var metrics := _get_row_metrics(rows[row_index], 950.0)
+		for column in range(rows[row_index]):
+			var tube := active_tubes[tube_index]
+			tube.scale = Vector2.ONE * float(metrics.scale)
+			tube.position = Vector2(-float(metrics.total_w) * 0.5 + column * float(metrics.spacing), _row_y(row_index, rows.size()))
+			tube_index += 1
+
+func _manual_target(tapped: ColorTube) -> ColorTube:
+	if is_animating:
+		return null
+	if selected_tube == tapped:
+		selected_tube.modulate = Color.WHITE
+		selected_tube = null
+		return null
+	if selected_tube != null and not tapped.is_full():
+		var source_ball := selected_tube.balls[-1] as BallSortBall
+		if tapped.is_empty() or (tapped.balls[-1] as BallSortBall).ball_key == source_ball.ball_key:
+			return tapped
+	if not tapped.is_empty() and not tapped.is_paint_filled:
+		if selected_tube != null:
+			selected_tube.modulate = Color.WHITE
+		selected_tube = tapped
+		selected_tube.modulate = Color(1.22, 1.22, 0.75)
+		AudioManager.play_sfx_tap()
+	return null
 
 func _on_tube_tapped(tube: Node) -> void:
 	print("[BallSortGame] Tapped tube: ", tube.name, " is_animating: ", is_animating)
 	if is_game_over: return
 	var ct := tube as ColorTube
 	if ct == null or ct not in active_tubes: return
-	if ct.is_paint_filled: return
-
-	if ct.is_empty(): return
+	var chosen_target: ColorTube
+	if manual_sort:
+		chosen_target = _manual_target(ct)
+		if chosen_target == null:
+			return
+		ct = selected_tube
+		selected_tube.modulate = Color.WHITE
+		selected_tube = null
+	elif ct.is_paint_filled or ct.is_empty():
+		return
 
 	var top_ball = ct.balls[-1] as BallSortBall
 	if top_ball in moving_balls:
@@ -260,10 +304,11 @@ func _on_tube_tapped(tube: Node) -> void:
 	var top_key: String = top_ball.ball_key
 	
 	# Find best target tube: prioritize matching color, then empty tube
-	var target_tube: ColorTube = null
+	var target_tube: ColorTube = chosen_target
 	var empty_tube: ColorTube = null
 
 	for other in active_tubes:
+		if chosen_target != null: break
 		if other == ct: continue
 		if other.is_full(): continue
 
@@ -297,7 +342,9 @@ func _on_tube_tapped(tube: Node) -> void:
 			break
 			
 	var available_space = target_tube.max_capacity - target_tube.balls.size()
-	var move_count = min(balls_to_move.size(), available_space)
+	var move_count := mini(balls_to_move.size(), available_space)
+	if manual_sort:
+		move_count = mini(1, move_count)
 	if move_count == 0:
 		ct.shake()
 		AudioManager.play_sfx_invalid()
@@ -407,7 +454,9 @@ func _check_win() -> void:
 		first_daily_completion = GameManager.complete_daily_challenge()
 		GameManager.record_stars("daily:%s:%d" % [GameManager.daily_challenge_date, GameManager.daily_challenge_number], stars)
 	else:
-		GameManager.record_stars(str(level_data.get("id", "?")), stars)
+		var level_key := "%s:%d" % [GameManager.current_ball_theme, GameManager.current_level_index]
+		first_daily_completion = not GameManager.level_stars.has(level_key)
+		GameManager.record_stars(level_key, stars)
 	if first_daily_completion:
 		GameManager.add_score(stars * 100)
 	var reward := stars * 25 if first_daily_completion else 0
@@ -479,8 +528,9 @@ func _set_coin_header_display(value: int) -> void:
 
 func _refresh_purchase_buttons() -> void:
 	if restart_btn:
-		restart_btn.text = "RETRY: %d" % RETRY_COST if GameManager.coins >= RETRY_COST else "RETRY: AD"
+		restart_btn.text = "RETRY: %d" % RETRY_COST if GameManager.coins >= RETRY_COST else ("RETRY: AD" if AdManager.ADS_ENABLED else "RETRY")
 	if add_tube_btn:
+		add_tube_btn.visible = AdManager.ADS_ENABLED or GameManager.coins >= EXTRA_TUBE_COST or extra_tube_added
 		if extra_tube_added:
 			add_tube_btn.text = "EXTRA TUBE ADDED"
 			add_tube_btn.disabled = true
@@ -493,6 +543,9 @@ func _request_retry() -> void:
 	if GameManager.coins >= RETRY_COST:
 		GameManager.add_coins(-RETRY_COST)
 		_update_coin_header()
+		_restart()
+		return
+	if not AdManager.ADS_ENABLED:
 		_restart()
 		return
 	_pending_reward_action = "retry"
@@ -538,9 +591,22 @@ func _on_next_pressed() -> void:
 	if GameManager.current_ball_theme == "daily":
 		GameManager.start_next_daily_challenge()
 		return
-	AdManager.show_interstitial()
-	GameManager.advance_level()
-	SignalHub.change_scene_requested.emit(GameManager.SCENE_BALL_SORT_GAME, {})
+
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Unlock Next Level"
+	dialog.dialog_text = "Unlock Level %d for %d coins? You have %d." % [(GameManager.current_level_index - 198 if GameManager.current_ball_theme == "arcade" else GameManager.current_level_index + 2), GameManager.LEVEL_UNLOCK_COST, GameManager.coins]
+	dialog.ok_button_text = "Unlock"
+	$CanvasLayer/UI.add_child(dialog)
+	dialog.get_ok_button().disabled = GameManager.coins < GameManager.LEVEL_UNLOCK_COST
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.confirmed.connect(func():
+		dialog.queue_free()
+		if GameManager.advance_level():
+			SignalHub.change_scene_requested.emit(GameManager.SCENE_BALL_SORT_GAME, {})
+		else:
+			result_popup.show_notice("Could not save your unlock. Try again.")
+	)
+	dialog.popup_centered(Vector2i(620, 240))
 
 func _on_menu_pressed() -> void:
 	GameManager.go_mode_select()
@@ -610,6 +676,8 @@ func _on_add_tube_pressed() -> void:
 		_update_coin_header()
 		_grant_extra_tube()
 		return
+	if not AdManager.ADS_ENABLED:
+		return
 	_pending_reward_action = "tube"
 	if not AdManager.show_rewarded_video():
 		_pending_reward_action = ""
@@ -630,23 +698,13 @@ func _grant_extra_tube() -> void:
 	_refresh_purchase_buttons()
 
 func _update_shelves(num_tubes: int) -> void:
-	for c in tubes_container.get_children():
-		if c.name.begins_with("Shelf"):
-			c.queue_free()
-	var max_row_width := 950.0
-	
-	if num_tubes <= 4:
-		var m = _get_row_metrics(num_tubes, max_row_width)
-		_create_shelf(m.shelf_w, 0.0)
-	else:
-		var top_count := int(ceil(float(num_tubes) / 2.0))
-		var bot_count := num_tubes - top_count
-		
-		var mt = _get_row_metrics(top_count, max_row_width)
-		_create_shelf(mt.shelf_w, -280.0)
-		
-		var mb = _get_row_metrics(bot_count, max_row_width)
-		_create_shelf(mb.shelf_w, 280.0)
+	for child in tubes_container.get_children():
+		if child.name.begins_with("Shelf"):
+			child.queue_free()
+	var rows := _board_rows(num_tubes)
+	for index in range(rows.size()):
+		var metrics := _get_row_metrics(rows[index], 950.0)
+		_create_shelf(metrics.shelf_w, _row_y(index, rows.size()))
 
 func _create_shelf(width: float, center_y: float) -> void:
 	var style := StyleBoxFlat.new()

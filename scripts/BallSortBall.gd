@@ -81,7 +81,7 @@ func _apply_texture() -> void:
 		if sprite:
 			var q_path = "res://assets/balls/ball_question.png"
 			if not ResourceLoader.exists(q_path):
-				q_path = "res://assets/balls/ball.png" # Fallback to standard if no question mark exists
+				q_path = "res://assets/balls/standard/red.png" # Fallback to standard if no question mark exists
 			var tex = load(q_path)
 			sprite.texture = tex
 			sprite.self_modulate = ball_color

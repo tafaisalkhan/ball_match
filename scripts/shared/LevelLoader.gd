@@ -38,7 +38,11 @@ static func get_level(json_path: String, index: int) -> Dictionary:
 	var levels: Array = load_levels(json_path)
 	if levels.is_empty():
 		return {}
-	var entry: Variant = levels[index % levels.size()]
+	var entry_index := maxi(0, index)
+	if entry_index >= levels.size():
+		var advanced_count := mini(35, levels.size())
+		entry_index = levels.size() - advanced_count + posmod(index - levels.size(), advanced_count)
+	var entry: Variant = levels[entry_index]
 	if entry is Dictionary:
 		return entry
 	return {}

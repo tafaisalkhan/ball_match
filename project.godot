@@ -20,6 +20,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Ball Match Quest"
+config/version="1.0.4"
 run/main_scene="res://scenes/splash/SplashScreen.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.05, 0.03, 0.15, 1)
@@ -46,7 +47,7 @@ window/handheld/orientation=1
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/admob/plugin.cfg")
+enabled=PackedStringArray()
 
 [internationalization]
 

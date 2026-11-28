@@ -1,4 +1,4 @@
-﻿
+
 # === Security & Exclusion Rules (no assets, json, keystores, or secrets) ===
 assets/
 **/assets/
@@ -17,6 +17,26 @@ admob_secrets.gd.uid
 admob_secrets.cfg
 admob_secrets.json
 .godot/
-build/
+/build/
+/android/build/*
+!/android/build/src/
+/android/build/src/*
+!/android/build/src/main/
+/android/build/src/main/*
+!/android/build/src/main/java/
+/android/build/src/main/java/*
+!/android/build/src/main/java/com/
+/android/build/src/main/java/com/*
+!/android/build/src/main/java/com/godot/
+/android/build/src/main/java/com/godot/*
+!/android/build/src/main/java/com/godot/game/
+/android/build/src/main/java/com/godot/game/*
+!/android/build/src/main/java/com/godot/game/PlayBillingPlugin.java
+!/android/build/src/main/res/
+/android/build/src/main/res/*
+!/android/build/src/main/res/xml/
+/android/build/src/main/res/xml/*
+!/android/build/src/main/res/xml/progress_backup.xml
+!/android/build/src/main/res/xml/progress_extraction.xml
 *.aab
 *.apk

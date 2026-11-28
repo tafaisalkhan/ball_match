@@ -8,6 +8,8 @@ const BANNER_AD_ID: String = "ca-app-pub-3940256099942544/6300978111"
 const INTERSTITIAL_AD_ID: String = "ca-app-pub-3940256099942544/1033173712"
 const REWARDED_AD_ID: String = "ca-app-pub-3940256099942544/5224354917"
 
+const ADS_ENABLED := false
+
 static var instance: Node
 static var is_initialized: bool = false
 var _plugin_available: bool = false
@@ -35,6 +37,8 @@ func _enter_tree() -> void:
 	instance = self
 
 func _ready() -> void:
+	if not ADS_ENABLED:
+		return
 	print("[AdManager] _ready - checking for MobileAds plugin...")
 	if OS.get_name() == "Android":
 		_plugin_available = true

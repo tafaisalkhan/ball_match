@@ -10,42 +10,22 @@ var modes = [
 	{"id": "animal", "name": "Animal Sort"},
 	{"id": "planets", "name": "Planets Sort"},
 	{"id": "misc", "name": "Misc Sort"},
-	{"id": "sports", "name": "Sport Ball"}
+	{"id": "sports", "name": "Sport Ball"},
+	{"id": "arcade", "name": "Endless Arcade"}
 ]
 
 var _touch_start_x: float = 0.0
 var _touch_start_time: int = 0
 var _tapped_mode_id: String = ""
-var _pending_unlock_id: String = ""
+var _unlock_dialog: ConfirmationDialog
 const TAP_MAX_DISTANCE := 20.0
 
 func _ready() -> void:
-	# Check if all other modes are started
-	var all_completed = true
-	for m in modes:
-		if GameManager.saved_levels.get(m["id"], 0) == 0:
-			all_completed = false
-			break
-	if all_completed:
-		var has_arcade = false
-		for m in modes:
-			if m["id"] == "arcade": has_arcade = true
-		if not has_arcade:
-			modes.append({"id": "arcade", "name": "Arcade Mode"})
-
 	if has_node("Background"):
 		GameManager.apply_theme_background($Background, true)
 	AdManager.show_banner()
 	AudioManager.play_menu_bgm()
-	AdManager.rewarded_video_completed.connect(_on_reward_earned)
-	AdManager.rewarded_video_failed.connect(_on_reward_failed)
 	_build_menu()
-
-func _exit_tree() -> void:
-	if AdManager.rewarded_video_completed.is_connected(_on_reward_earned):
-		AdManager.rewarded_video_completed.disconnect(_on_reward_earned)
-	if AdManager.rewarded_video_failed.is_connected(_on_reward_failed):
-		AdManager.rewarded_video_failed.disconnect(_on_reward_failed)
 
 func _build_menu() -> void:
 	for child in hbox.get_children():
@@ -107,9 +87,9 @@ func _build_menu() -> void:
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_child(name_label)
 
-		var saved_level = GameManager.saved_levels.get(mode["id"], 0)
+		var saved_level = int(GameManager.saved_levels.get(mode["id"], 200 if mode["id"] == "arcade" else 0))
 		var progress_label = Label.new()
-		progress_label.text = "Level %d" % (saved_level + 1)
+		progress_label.text = "Puzzle %d" % (saved_level - 199) if mode["id"] == "arcade" else "Level %d" % (saved_level + 1)
 		progress_label.add_theme_font_override("font", font)
 		progress_label.add_theme_font_size_override("font_size", 24)
 		progress_label.add_theme_color_override("font_color", Color(0.6, 0.75, 1.0, 0.6))
@@ -124,7 +104,7 @@ func _build_menu() -> void:
 			play_label.text = "▶  TAP TO PLAY"
 			play_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 0.8))
 		else:
-			play_label.text = "🔒 WATCH AD TO UNLOCK"
+			play_label.text = "UNLOCK FOR %d COINS" % GameManager.MODE_UNLOCK_COST
 			play_label.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4, 0.8))
 			tex_rect.modulate = Color(0.5, 0.5, 0.5, 0.8)
 
@@ -181,12 +161,12 @@ func _get_mode_at(screen_pos: Vector2) -> String:
 
 func _get_random_texture(theme: String) -> Texture2D:
 	var path = ""
-	if theme == "standard":
+	if theme == "standard" or theme == "arcade":
 		var keys = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"]
 		var k = keys[randi() % keys.size()]
 		path = "res://assets/balls/standard/%s.png" % k
 		if not ResourceLoader.exists(path):
-			path = "res://assets/balls/ball.png"
+			path = "res://assets/balls/standard/red.png"
 	else:
 		var n = (randi() % 5) + 1
 		if theme == "season": path = "res://assets/balls/season/season_ball%d.png" % n
@@ -197,44 +177,27 @@ func _get_random_texture(theme: String) -> Texture2D:
 
 	if ResourceLoader.exists(path):
 		return load(path)
-	return load("res://assets/balls/ball.png")
-
-func _on_reward_earned() -> void:
-	if _pending_unlock_id != "":
-		GameManager.unlock_mode(_pending_unlock_id)
-		var unlocked_id = _pending_unlock_id
-		_pending_unlock_id = ""
-		_build_menu()
-		GameManager.start_theme_game(unlocked_id)
-
-func _on_reward_failed() -> void:
-	_pending_unlock_id = ""
-	_show_ad_unavailable()
-
-func _show_ad_unavailable() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "Ad unavailable"
-	dialog.dialog_text = "The reward ad is not ready. Please try again later."
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.close_requested.connect(dialog.queue_free)
-	dialog.popup_centered()
+	return load("res://assets/balls/standard/red.png")
 
 func _on_mode_pressed(id: String) -> void:
 	if id in GameManager.unlocked_modes:
 		GameManager.start_theme_game(id)
-	else:
-		if _pending_unlock_id != "":
-			return
-		_pending_unlock_id = id
-		if not AdManager.show_rewarded_video():
-			_pending_unlock_id = ""
-			_show_ad_unavailable()
+		return
+	if is_instance_valid(_unlock_dialog):
+		return
+	_unlock_dialog = ConfirmationDialog.new()
+	_unlock_dialog.title = "Unlock Mode"
+	_unlock_dialog.dialog_text = "Unlock permanently for %d coins? You have %d." % [GameManager.MODE_UNLOCK_COST, GameManager.coins]
+	_unlock_dialog.ok_button_text = "Unlock"
+	add_child(_unlock_dialog)
+	_unlock_dialog.get_ok_button().disabled = GameManager.coins < GameManager.MODE_UNLOCK_COST
+	_unlock_dialog.canceled.connect(_unlock_dialog.queue_free)
+	_unlock_dialog.confirmed.connect(func():
+		_unlock_dialog.queue_free()
+		if GameManager.buy_mode(id):
+			GameManager.start_theme_game(id)
+	)
+	_unlock_dialog.popup_centered(Vector2i(560, 240))
 
 func _on_back_pressed() -> void:
 	GameManager.go_main_menu()
-
-
-
-
-

@@ -32,8 +32,12 @@ const SCENE_BALL_SORT_GAME := "res://scenes/game/BallSortGame.tscn"
 
 const SAVE_FILE = "user://save_data.json"
 const MUSIC_PREFERENCE_VERSION := 1
+const LEVEL_UNLOCK_COST := 25
+const MODE_UNLOCK_COST := 100
+const DAILY_REWARD_COINS := 25
+var last_daily_reward := ""
+var delivered_purchase_tokens: Dictionary = {}
 var saved_levels: Dictionary = {}
-var arcade_recent_levels: Array = []
 var daily_challenge_date: String = ""
 var daily_progress_date: String = ""
 var daily_challenges_completed: int = 0
@@ -43,6 +47,25 @@ var daily_completion_history: Dictionary = {}
 func _ready() -> void:
 	_load_progress()
 	SignalHub.change_scene_requested.connect(_on_change_scene)
+	if Engine.has_singleton("PlayBilling"):
+		Engine.get_singleton("PlayBilling").consumable_purchased.connect(_deliver_purchase)
+
+func _deliver_purchase(product: String, token: String, quantity: int) -> void:
+	var packs := {"cofee": 0, "coins_1000": 1000, "coins_2000": 2000, "coins_3000": 3000}
+	if token.is_empty() or not packs.has(product):
+		return
+	var key := token.sha256_text()
+	if not delivered_purchase_tokens.has(key):
+		var amount := int(packs[product]) * maxi(1, quantity)
+		coins += amount
+		delivered_purchase_tokens[key] = true
+		if save_progress() != OK:
+			coins -= amount
+			delivered_purchase_tokens.erase(key)
+			return
+		if amount > 0:
+			SignalHub.coins_changed.emit(coins)
+	Engine.get_singleton("PlayBilling").consumeProduct(token)
 
 func _load_progress() -> void:
 	if FileAccess.file_exists(SAVE_FILE):
@@ -51,6 +74,8 @@ func _load_progress() -> void:
 		var data = JSON.parse_string(json_str)
 		if data and typeof(data) == TYPE_DICTIONARY:
 			var migrate_music_preference := int(data.get("music_preference_version", 0)) < MUSIC_PREFERENCE_VERSION
+			last_daily_reward = str(data.get("last_daily_reward", ""))
+			delivered_purchase_tokens = data.get("delivered_purchase_tokens", {})
 			saved_levels = data.get("saved_levels", {})
 			level_stars = data.get("level_stars", {})
 			player_score = data.get("player_score", 0)
@@ -62,7 +87,6 @@ func _load_progress() -> void:
 			if migrate_music_preference:
 				music_on = true
 			sfx_on = data.get("sfx_on", true)
-			arcade_recent_levels = data.get("arcade_recent_levels", [])
 			for mode_id in data.get("unlocked_modes", []):
 				if mode_id is String and mode_id not in unlocked_modes:
 					unlocked_modes.append(mode_id)
@@ -75,9 +99,11 @@ func _load_progress() -> void:
 			if migrate_music_preference:
 				save_progress()
 
-func save_progress() -> void:
+func save_progress() -> Error:
 	var data = {
 		"saved_levels": saved_levels,
+		"last_daily_reward": last_daily_reward,
+		"delivered_purchase_tokens": delivered_purchase_tokens,
 		"level_stars": level_stars,
 		"player_score": player_score,
 		"coins": coins,
@@ -85,15 +111,23 @@ func save_progress() -> void:
 		"music_on": music_on,
 		"music_preference_version": MUSIC_PREFERENCE_VERSION,
 		"sfx_on": sfx_on,
-		"arcade_recent_levels": arcade_recent_levels,
 		"unlocked_modes": unlocked_modes,
 		"daily_progress_date": daily_progress_date,
 		"daily_challenges_completed": daily_challenges_completed,
 		"daily_completion_history": daily_completion_history,
 		"current_ball_theme": current_ball_theme
 	}
-	var file = FileAccess.open(SAVE_FILE, FileAccess.WRITE)
+	var temporary := SAVE_FILE + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
 	file.store_string(JSON.stringify(data))
+	file.flush()
+	var error := file.get_error()
+	file.close()
+	if error != OK:
+		return error
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(SAVE_FILE))
 
 func _on_change_scene(scene_path: String, _params: Dictionary) -> void:
 	get_tree().change_scene_to_file(scene_path)
@@ -119,22 +153,59 @@ func start_theme_game(theme: String) -> void:
 	if theme == "daily":
 		_prepare_daily_challenge()
 	elif theme == "arcade":
-		_pick_next_arcade_level()
+		current_level_index = int(saved_levels.get("arcade", 200))
 	else:
 		current_level_index = saved_levels.get(theme, 0)
 	SignalHub.change_scene_requested.emit(SCENE_BALL_SORT_GAME, {})
 
-func advance_level() -> void:
-	saved_puzzle_layout.clear()
+func advance_level() -> bool:
 	if current_ball_theme == "daily":
-		return
-	elif current_ball_theme == "arcade":
-		_pick_next_arcade_level()
-	else:
-		current_level_index += 1
-		var save_key = current_ball_theme
-		saved_levels[save_key] = current_level_index
-		save_progress()
+		return false
+
+	if coins < LEVEL_UNLOCK_COST:
+		return false
+	var previous_level := current_level_index
+	current_level_index += 1
+	saved_levels[current_ball_theme] = current_level_index
+	coins -= LEVEL_UNLOCK_COST
+	if save_progress() != OK:
+		coins += LEVEL_UNLOCK_COST
+		current_level_index = previous_level
+		saved_levels[current_ball_theme] = previous_level
+		return false
+	saved_puzzle_layout.clear()
+	SignalHub.coins_changed.emit(coins)
+	return true
+
+func buy_mode(mode_id: String) -> bool:
+	if mode_id in unlocked_modes:
+		return true
+	if coins < MODE_UNLOCK_COST:
+		return false
+	unlocked_modes.append(mode_id)
+	coins -= MODE_UNLOCK_COST
+	if save_progress() != OK:
+		unlocked_modes.erase(mode_id)
+		coins += MODE_UNLOCK_COST
+		return false
+	SignalHub.coins_changed.emit(coins)
+	return true
+
+func can_claim_daily_reward() -> bool:
+	return last_daily_reward != Time.get_date_string_from_system()
+
+func claim_daily_reward() -> bool:
+	if not can_claim_daily_reward():
+		return false
+	var previous := last_daily_reward
+	last_daily_reward = Time.get_date_string_from_system()
+	coins += DAILY_REWARD_COINS
+	if save_progress() != OK:
+		last_daily_reward = previous
+		coins -= DAILY_REWARD_COINS
+		return false
+	SignalHub.coins_changed.emit(coins)
+	return true
 
 func is_daily_complete() -> bool:
 	return daily_progress_date == Time.get_date_string_from_system() and daily_challenges_completed > 0
@@ -187,26 +258,6 @@ func _prepare_daily_challenge() -> void:
 		level_count = 30
 	current_level_index = first_level + (int(daily_challenge_date.replace("-", "")) + daily_challenge_number * 37) % level_count
 
-func _pick_next_arcade_level() -> void:
-	# Total levels in universal_levels.json is 200 (indices 0 to 199)
-	var total_levels = 200
-	var pool = []
-	for i in range(total_levels):
-		if i not in arcade_recent_levels:
-			pool.append(i)
-	
-	var chosen = 0
-	if pool.size() > 0:
-		chosen = pool[randi() % pool.size()]
-	else:
-		chosen = randi() % total_levels
-		
-	current_level_index = chosen
-	arcade_recent_levels.append(chosen)
-	if arcade_recent_levels.size() > 20:
-		arcade_recent_levels.pop_front()
-	save_progress()
-
 func record_stars(level_id: String, stars: int) -> void:
 	if not level_stars.has(level_id) or level_stars[level_id] < stars:
 		level_stars[level_id] = stars
@@ -253,13 +304,3 @@ func apply_theme_background(texture_rect: TextureRect, force_main: bool = false)
 			
 	if bg_tex:
 		texture_rect.texture = bg_tex
-
-
-
-
-
-
-
-
-
-

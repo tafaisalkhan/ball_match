@@ -43,6 +43,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$versions.splashscreenVersion"
     implementation "androidx.documentfile:documentfile:$versions.documentfileVersion"
     implementation "com.android.billingclient:billing:9.0.0"
+    implementation "com.google.android.play:app-update:2.1.0"
     implementation "com.google.android.gms:play-services-ads-identifier:18.2.0"
 
     if (rootProject.findProject(":lib")) {

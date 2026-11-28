@@ -157,7 +157,7 @@ func show_failed(moves: int, balance: int, retry_cost: int) -> void:
     _eyebrow.text = "KEEP SORTING"
     _title.text = "NO MOVES LEFT"
     _detail.text = "Try a new approach after %d moves" % moves
-    _primary.text = "RETRY  •  %d COINS" % retry_cost if balance >= retry_cost else "WATCH AD TO RETRY"
+    _primary.text = "RETRY  •  %d COINS" % retry_cost if balance >= retry_cost else ("WATCH AD TO RETRY" if AdManager.ADS_ENABLED else "RETRY")
     _reward_value.text = "+0"
     _balance_value.text = str(balance)
     _show_popup(true)
