@@ -48,6 +48,7 @@ func _get_level_path() -> String:
 	return "res://data/levels/universal_levels.json"
 
 func _ready() -> void:
+	GameManager.home_popup_pending = true
 	SignalHub.tube_tapped.connect(_on_tube_tapped)
 	SignalHub.game_restart.connect(_restart)
 	SignalHub.level_failed.connect(_show_failure)
@@ -597,11 +598,15 @@ func _on_next_pressed() -> void:
 	dialog.dialog_text = "Unlock Level %d for %d coins? You have %d." % [(GameManager.current_level_index - 198 if GameManager.current_ball_theme == "arcade" else GameManager.current_level_index + 2), GameManager.LEVEL_UNLOCK_COST, GameManager.coins]
 	dialog.ok_button_text = "Unlock"
 	$CanvasLayer/UI.add_child(dialog)
-	dialog.get_ok_button().disabled = GameManager.coins < GameManager.LEVEL_UNLOCK_COST
+	var needs_coins := GameManager.coins < GameManager.LEVEL_UNLOCK_COST
+	if needs_coins:
+		dialog.ok_button_text = "Coin Store"
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.confirmed.connect(func():
 		dialog.queue_free()
-		if GameManager.advance_level():
+		if needs_coins:
+			GameManager.open_unlock_store()
+		elif GameManager.advance_level():
 			SignalHub.change_scene_requested.emit(GameManager.SCENE_BALL_SORT_GAME, {})
 		else:
 			result_popup.show_notice("Could not save your unlock. Try again.")

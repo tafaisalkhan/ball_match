@@ -34,6 +34,9 @@ const SAVE_FILE = "user://save_data.json"
 const MUSIC_PREFERENCE_VERSION := 1
 const LEVEL_UNLOCK_COST := 25
 const MODE_UNLOCK_COST := 100
+var pending_store_mode := ""
+var pending_store_level := false
+var home_popup_pending := false
 const DAILY_REWARD_COINS := 25
 var last_daily_reward := ""
 var delivered_purchase_tokens: Dictionary = {}
@@ -133,6 +136,15 @@ func _on_change_scene(scene_path: String, _params: Dictionary) -> void:
 	get_tree().change_scene_to_file(scene_path)
 
 # ─── Navigation Helpers ───────────────────────────────────────────────────────
+func open_unlock_store(mode: String = "") -> void:
+	pending_store_mode = mode
+	pending_store_level = mode.is_empty()
+	go_main_menu()
+
+func clear_unlock_store() -> void:
+	pending_store_mode = ""
+	pending_store_level = false
+
 func go_main_menu() -> void:
 	SignalHub.change_scene_requested.emit(SCENE_MAIN_MENU, {})
 

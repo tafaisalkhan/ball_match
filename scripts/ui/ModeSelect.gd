@@ -190,11 +190,15 @@ func _on_mode_pressed(id: String) -> void:
 	_unlock_dialog.dialog_text = "Unlock permanently for %d coins? You have %d." % [GameManager.MODE_UNLOCK_COST, GameManager.coins]
 	_unlock_dialog.ok_button_text = "Unlock"
 	add_child(_unlock_dialog)
-	_unlock_dialog.get_ok_button().disabled = GameManager.coins < GameManager.MODE_UNLOCK_COST
+	var needs_coins := GameManager.coins < GameManager.MODE_UNLOCK_COST
+	if needs_coins:
+		_unlock_dialog.ok_button_text = "Coin Store"
 	_unlock_dialog.canceled.connect(_unlock_dialog.queue_free)
 	_unlock_dialog.confirmed.connect(func():
 		_unlock_dialog.queue_free()
-		if GameManager.buy_mode(id):
+		if needs_coins:
+			GameManager.open_unlock_store(id)
+		elif GameManager.buy_mode(id):
 			GameManager.start_theme_game(id)
 	)
 	_unlock_dialog.popup_centered(Vector2i(560, 240))

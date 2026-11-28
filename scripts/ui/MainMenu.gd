@@ -10,12 +10,14 @@ const MENU_FONT := preload("res://assets/fonts/LilitaOne-Regular.ttf")
 const PLAY_URL := "https://play.google.com/store/apps/details?id=com.ballsort"
 const CATALOG := {"coins_1000": ["1,000 Coins", "$0.99"], "coins_2000": ["2,000 Coins", "$1.29"], "coins_3000": ["3,000 Coins", "$1.99"], "cofee": ["Buy a Coffee", "$1.99"]}
 static var _update_prompt_shown := false
+var _confirmation: ColorRect
 var _prices: Dictionary = {}
 var _wallet: Label
 var _reward: Button
-var _store: PopupPanel
+var _store: ColorRect
 var _store_buttons: Dictionary = {}
 var _store_status: Label
+var _store_unlock: Button
 var _billing = null
 var _remove_ads_price: String = ""
 
@@ -43,15 +45,16 @@ func _ready() -> void:
 			_billing.app_update_available.connect(_offer_update, CONNECT_ONE_SHOT)
 			_billing.checkForUpdate()
 	_update_settings_ui()
+	if GameManager.pending_store_level or not GameManager.pending_store_mode.is_empty():
+		_show_store()
+	else:
+		_offer_support_prompt.call_deferred()
 
 func _on_play_pressed() -> void:
 	GameManager.go_mode_select()
 
 func _on_daily_pressed() -> void:
 	_confirm("Daily Challenge", "Play today's sorting challenge and track your completions.", "Play", GameManager.go_daily_calendar)
-
-func _on_quit_pressed() -> void:
-	get_tree().quit()
 
 func _on_settings_pressed() -> void:
 	settings_panel.show()
@@ -139,24 +142,23 @@ func _on_purchase_failed(message: String) -> void:
 func _build_menu_extras() -> void:
 	var menu: VBoxContainer = $CenterContainer/VBoxContainer
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu.add_child(row)
-	menu.move_child(row, daily_btn.get_index() + 1)
-	_menu_button(row, "Store", _show_store)
+	row.add_theme_constant_override("separation", 14)
+	add_child(row)
+	row.position = Vector2(42, 36)
+	_style_store_button(_menu_button(row, "Store", _show_store), Color("#453099"))
 	_reward = _menu_button(row, "Daily Reward", _offer_daily_reward)
+	_style_store_button(_reward, Color("#975321"))
+	var settings: VBoxContainer = remove_ads_btn.get_parent()
 	var support := HBoxContainer.new()
 	support.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu.add_child(support)
-	menu.move_child(support, row.get_index() + 1)
-	_menu_button(support, "Rate", func():
-		_confirm("Rate the Game", "Leave a review on Google Play.", "Rate", func(): OS.shell_open(PLAY_URL))
-	)
-	_menu_button(support, "Share", func():
-		_confirm("Share the Game", "Send the game's Google Play link to a friend.", "Share", _share_game)
-	)
-	_menu_button(support, "Coffee", func():
-		_confirm("Buy a Coffee", "Support the game for %s." % _price_for("cofee"), "Continue", _purchase_product.bind("cofee"))
-	)
+	support.add_theme_constant_override("separation", 10)
+	settings.add_child(support)
+	settings.move_child(support, settings.get_child_count() - 2)
+	_style_store_button(_menu_button(support, "Rate", _offer_rate), Color("#423296"))
+	_style_store_button(_menu_button(support, "Share", _offer_share), Color("#423296"))
+	_style_store_button(_menu_button(support, "Coffee", _offer_coffee), Color("#423296"))
+	if not AdManager.ADS_ENABLED:
+		_style_store_button(_menu_button(support, "No Ads", _show_no_ads), Color("#26345e"))
 	_wallet = Label.new()
 	_wallet.add_theme_font_override("font", MENU_FONT)
 	_wallet.add_theme_font_size_override("font_size", 35)
@@ -192,17 +194,59 @@ func _menu_button(parent: Control, caption: String, action: Callable) -> Button:
 
 func _refresh_wallet(balance: int) -> void:
 	_wallet.text = "%d Coins" % balance
+	_refresh_store_unlock()
 
 func _confirm(title: String, detail: String, action_title: String, action: Callable) -> void:
-	var popup := ConfirmationDialog.new()
-	popup.title = title
-	popup.dialog_text = detail
-	popup.ok_button_text = action_title
-	add_child(popup)
-	popup.confirmed.connect(action)
-	popup.confirmed.connect(popup.queue_free)
-	popup.canceled.connect(popup.queue_free)
-	popup.popup_centered(Vector2i(630, 220))
+	_close_confirmation()
+	_confirmation = ColorRect.new()
+	_confirmation.z_index = 80
+	var items := _popup_items(_confirmation, 650)
+	_add_popup_title(items, title)
+	var message := Label.new()
+	message.text = detail
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.add_theme_font_size_override("font_size", 29)
+	items.add_child(message)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 16)
+	items.add_child(actions)
+	var primary := _menu_button(actions, action_title, func():
+		_close_confirmation()
+		action.call()
+	)
+	_style_store_button(primary, Color("#714abb"))
+	if action_title != "OK":
+		_style_store_button(_menu_button(actions, "Later", _close_confirmation), Color("#26345e"))
+	primary.grab_focus()
+
+func _close_confirmation() -> void:
+	if is_instance_valid(_confirmation):
+		_confirmation.hide()
+		_confirmation.queue_free()
+		_confirmation = null
+
+func _offer_rate() -> void:
+	_confirm("Rate the Game", "Leave a review on Google Play.", "Rate", _open_play_listing)
+
+func _offer_share() -> void:
+	_confirm("Share the Game", "Send the Google Play link to a friend.", "Share", _share_game)
+
+func _offer_coffee() -> void:
+	_confirm("Buy a Coffee", "Support the game for %s." % _price_for("cofee"), "Continue", _purchase_product.bind("cofee"))
+
+func _show_no_ads() -> void:
+	_confirm("No Ads", "Ads are currently turned off for everyone.", "OK", _dismiss_notice)
+
+func _offer_support_prompt() -> void:
+	if not GameManager.home_popup_pending or is_instance_valid(_confirmation):
+		return
+	GameManager.home_popup_pending = false
+	var prompts: Array[Callable] = [_offer_rate, _offer_share, _offer_coffee]
+	if not AdManager.ADS_ENABLED:
+		prompts.append(_show_no_ads)
+	prompts.pick_random().call()
 
 func _offer_daily_reward() -> void:
 	_confirm("Daily Reward", "Claim today's %d coins." % GameManager.DAILY_REWARD_COINS, "Claim", func():
@@ -214,26 +258,115 @@ func _offer_daily_reward() -> void:
 
 func _show_store() -> void:
 	if not is_instance_valid(_store):
-		_store = PopupPanel.new()
-		add_child(_store)
-		var items := VBoxContainer.new()
-		items.add_theme_constant_override("separation", 12)
-		_store.add_child(items)
-		items.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 30)
-		var title := Label.new()
-		title.text = "Coin Store"
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_override("font", MENU_FONT)
-		title.add_theme_font_size_override("font_size", 42)
-		items.add_child(title)
-		for product: String in CATALOG:
-			_store_buttons[product] = _menu_button(items, _product_caption(product), _purchase_product.bind(product))
-		_store_status = Label.new()
-		_store_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		items.add_child(_store_status)
-		_menu_button(items, "Back", _store.hide)
+		_build_store()
 	_store_status.text = "" if _billing != null else "Purchases are available through Google Play on Android."
-	_store.popup_centered(Vector2i(600, 520))
+	_refresh_store_unlock()
+	_store.show()
+	(_store_buttons["coins_1000"] as Button).grab_focus()
+
+func _build_store() -> void:
+	_store = ColorRect.new()
+	_store.z_index = 60
+	var items := _popup_items(_store, 650)
+	_add_popup_title(items, "Coin Store")
+	for product: String in CATALOG:
+		var button := _menu_button(items, _product_caption(product), _purchase_product.bind(product))
+		_style_store_button(button, Color("#423296"))
+		_store_buttons[product] = button
+	_store_status = Label.new()
+	_store_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_store_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_store_status.add_theme_font_size_override("font_size", 23)
+	items.add_child(_store_status)
+	_store_unlock = _menu_button(items, "", _finish_store_unlock)
+	_style_store_button(_store_unlock, Color("#714abb"))
+	_style_store_button(_menu_button(items, "Back", _close_store), Color("#26345e"))
+
+func _popup_items(overlay: ColorRect, width: float) -> VBoxContainer:
+	overlay.color = Color(0.025, 0.015, 0.09, 0.72)
+	add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = width
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("#192450")
+	surface.border_color = Color("#987af3")
+	surface.set_border_width_all(3)
+	surface.set_corner_radius_all(28)
+	surface.set_content_margin_all(32)
+	surface.shadow_color = Color(0.02, 0.01, 0.1, 0.62)
+	surface.shadow_size = 14
+	panel.add_theme_stylebox_override("panel", surface)
+	center.add_child(panel)
+	var items := VBoxContainer.new()
+	items.add_theme_constant_override("separation", 16)
+	panel.add_child(items)
+	return items
+
+func _add_popup_title(items: VBoxContainer, caption: String) -> void:
+	var title := Label.new()
+	title.text = caption
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", MENU_FONT)
+	title.add_theme_font_size_override("font_size", 48)
+	title.add_theme_color_override("font_color", Color("#ffe4a1"))
+	items.add_child(title)
+
+func _refresh_store_unlock() -> void:
+	if not is_instance_valid(_store_unlock):
+		return
+	_store_unlock.visible = GameManager.pending_store_level or not GameManager.pending_store_mode.is_empty()
+	var cost := GameManager.LEVEL_UNLOCK_COST if GameManager.pending_store_level else GameManager.MODE_UNLOCK_COST
+	var caption := "Unlock Next Level" if GameManager.pending_store_level else "Unlock Mode"
+	_store_unlock.text = "%s · %d Coins" % [caption, cost]
+	_store_unlock.disabled = GameManager.coins < cost
+
+func _finish_store_unlock() -> void:
+	if GameManager.pending_store_level:
+		if GameManager.advance_level():
+			GameManager.clear_unlock_store()
+			SignalHub.change_scene_requested.emit(GameManager.SCENE_BALL_SORT_GAME, {})
+			return
+	else:
+		var mode := GameManager.pending_store_mode
+		if not mode.is_empty() and GameManager.buy_mode(mode):
+			GameManager.clear_unlock_store()
+			GameManager.start_theme_game(mode)
+			return
+	_store_status.text = "Could not unlock. Check your coin balance and try again."
+
+func _close_store() -> void:
+	_store.hide()
+	var return_to_modes := not GameManager.pending_store_mode.is_empty()
+	GameManager.clear_unlock_store()
+	if return_to_modes:
+		GameManager.go_mode_select()
+
+func _style_store_button(button: Button, fill: Color) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = fill.lightened(0.35)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(16)
+	button.add_theme_stylebox_override("normal", style)
+	for state in ["hover", "pressed"]:
+		var highlight := style.duplicate() as StyleBoxFlat
+		highlight.bg_color = fill.lightened(0.12) if state == "hover" else fill.darkened(0.12)
+		button.add_theme_stylebox_override(state, highlight)
+
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if is_instance_valid(_confirmation):
+		get_viewport().set_input_as_handled()
+		_close_confirmation()
+	elif is_instance_valid(_store) and _store.visible:
+		get_viewport().set_input_as_handled()
+		_close_store()
 
 func _product_caption(product: String) -> String:
 	return "%s   %s" % [CATALOG[product][0], _price_for(product)]

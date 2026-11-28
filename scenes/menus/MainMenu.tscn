@@ -151,22 +151,9 @@ theme_override_styles/hover = SubResource("StyleBox_quit")
 theme_override_styles/pressed = SubResource("StyleBox_quit")
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "⚙ Settings"
-[node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer"]
-	layout_mode = 2
-	custom_minimum_size = Vector2(450, 90)
-	size_flags_horizontal = 4
-	theme_override_fonts/font = ExtResource("2_font")
-	theme_override_font_sizes/font_size = 40
-	theme_override_styles/normal = SubResource("StyleBox_quit")
-	theme_override_styles/hover = SubResource("StyleBox_quit")
-	theme_override_styles/pressed = SubResource("StyleBox_quit")
-	theme_override_colors/font_color = Color(0.85, 0.85, 1, 1)
-	text = "✕  Quit"
-
 [connection signal="pressed" from="CenterContainer/VBoxContainer/PlayButton" to="." method="_on_play_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/DailyButton" to="." method="_on_daily_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/SettingsButton" to="." method="_on_settings_pressed"]
-[connection signal="pressed" from="CenterContainer/VBoxContainer/QuitButton" to="." method="_on_quit_pressed"]
 
 
 [node name="SettingsPanel" type="PanelContainer" parent="."]
@@ -240,9 +227,3 @@ text = "Close"
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/SFXButton" to="." method="_on_sfx_toggled"]
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/RemoveAdsButton" to="." method="_on_remove_ads_pressed"]
 [connection signal="pressed" from="SettingsPanel/CenterContainer/VBox/CloseSettingsButton" to="." method="_on_close_settings_pressed"]
-
-
-
-
-
-
