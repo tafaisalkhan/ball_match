@@ -8,7 +8,35 @@ const BANNER_AD_ID: String = "ca-app-pub-3940256099942544/6300978111"
 const INTERSTITIAL_AD_ID: String = "ca-app-pub-3940256099942544/1033173712"
 const REWARDED_AD_ID: String = "ca-app-pub-3940256099942544/5224354917"
 
-const ADS_ENABLED := false
+const ADS_ENABLED := true
+
+const INTERSTITIAL_LEVEL_INTERVAL: int = 3
+const MIN_INTERSTITIAL_INTERVAL_SEC: float = 120.0
+const MIN_SESSION_SECONDS_BEFORE_INTERSTITIAL: float = 60.0
+const INTERSTITIAL_COOLDOWN_AFTER_REWARDED_SEC: float = 90.0
+const MAX_INTERSTITIALS_PER_HOUR: int = 10
+const ROLLING_HOUR_SEC: float = 3600.0
+const BACKOFF_BASE_SEC: float = 2.0
+const BACKOFF_MAX_SEC: float = 64.0
+const BACKOFF_MAX_ATTEMPTS: int = 6
+const STREAK_DAYS_FOR_AD_FREE: int = 4
+const STREAK_SAVE_PATH: String = "user://tubeball_streak_support.cfg"
+
+var session_start_unix_sec: float = 0.0
+var last_interstitial_unix_sec: float = -999999.0
+var last_rewarded_unix_sec: float = -999999.0
+var interstitial_timestamps_sec: Array[float] = []
+var levels_since_last_interstitial: int = 0
+var gameplay_active: bool = false
+var _interstitial_retry_attempt: int = 0
+var _rewarded_retry_attempt: int = 0
+
+var app_rated: bool = false
+var coffee_bought: bool = false
+var open_streak_days: int = 0
+var last_open_date: String = ""
+var ad_free_until_unix: int = 0
+var pending_streak_ad_free_notice: bool = false
 
 static var instance: Node
 static var is_initialized: bool = false
@@ -37,6 +65,9 @@ func _enter_tree() -> void:
 	instance = self
 
 func _ready() -> void:
+	session_start_unix_sec = Time.get_unix_time_from_system()
+	_load_streak_and_support_state()
+	record_app_open_streak()
 	if not ADS_ENABLED:
 		return
 	print("[AdManager] _ready - checking for MobileAds plugin...")
@@ -99,8 +130,90 @@ func _load_banner_bottom() -> void:
 	_banner_view_bottom.ad_listener = _banner_cb
 	_banner_view_bottom.load_ad(AdRequest.new())
 
-func show_banner() -> void:
+func is_ad_free() -> bool:
 	if GameManager.ads_removed:
+		return true
+	if ad_free_until_unix > 0 and int(Time.get_unix_time_from_system()) < ad_free_until_unix:
+		return true
+	return false
+
+func set_gameplay_active(active: bool) -> void:
+	gameplay_active = active
+	if gameplay_active:
+		hide_banner()
+
+func _compute_backoff_delay(attempt: int) -> float:
+	var exp_delay := minf(BACKOFF_MAX_SEC, BACKOFF_BASE_SEC * pow(2.0, float(clampi(attempt, 0, BACKOFF_MAX_ATTEMPTS))))
+	return exp_delay + randf_range(0.0, 0.75)
+
+func _load_streak_and_support_state() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(STREAK_SAVE_PATH) != OK:
+		return
+	app_rated = bool(cfg.get_value("support", "app_rated", false))
+	coffee_bought = bool(cfg.get_value("support", "coffee_bought", false))
+	open_streak_days = int(cfg.get_value("streak", "open_streak_days", 0))
+	last_open_date = str(cfg.get_value("streak", "last_open_date", ""))
+	ad_free_until_unix = int(cfg.get_value("streak", "ad_free_until_unix", 0))
+
+func _save_streak_and_support_state() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("support", "app_rated", app_rated)
+	cfg.set_value("support", "coffee_bought", coffee_bought)
+	cfg.set_value("streak", "open_streak_days", open_streak_days)
+	cfg.set_value("streak", "last_open_date", last_open_date)
+	cfg.set_value("streak", "ad_free_until_unix", ad_free_until_unix)
+	cfg.save(STREAK_SAVE_PATH)
+
+func record_app_open_streak() -> void:
+	var now_unix := int(Time.get_unix_time_from_system())
+	var today_dict := Time.get_date_dict_from_unix_time(now_unix)
+	var today_str := "%04d-%02d-%02d" % [today_dict["year"], today_dict["month"], today_dict["day"]]
+	if last_open_date == today_str:
+		return
+	var yest_dict := Time.get_date_dict_from_unix_time(now_unix - 86400)
+	var yest_str := "%04d-%02d-%02d" % [yest_dict["year"], yest_dict["month"], yest_dict["day"]]
+	if last_open_date == yest_str:
+		open_streak_days += 1
+	else:
+		open_streak_days = 1
+	last_open_date = today_str
+	if open_streak_days >= STREAK_DAYS_FOR_AD_FREE:
+		ad_free_until_unix = now_unix + 86400
+		open_streak_days = 0
+		pending_streak_ad_free_notice = true
+	_save_streak_and_support_state()
+
+func mark_app_rated() -> void:
+	if not app_rated:
+		app_rated = true
+		_save_streak_and_support_state()
+
+func mark_coffee_purchased() -> void:
+	if not coffee_bought:
+		coffee_bought = true
+		_save_streak_and_support_state()
+
+func _can_show_interstitial_now() -> bool:
+	if is_ad_free() or gameplay_active or not _plugin_available:
+		return false
+	var now_sec := Time.get_unix_time_from_system()
+	if (now_sec - session_start_unix_sec) < MIN_SESSION_SECONDS_BEFORE_INTERSTITIAL:
+		return false
+	if (now_sec - last_rewarded_unix_sec) < INTERSTITIAL_COOLDOWN_AFTER_REWARDED_SEC:
+		return false
+	if (now_sec - last_interstitial_unix_sec) < MIN_INTERSTITIAL_INTERVAL_SEC:
+		return false
+	var cutoff := now_sec - ROLLING_HOUR_SEC
+	for i in range(interstitial_timestamps_sec.size() - 1, -1, -1):
+		if interstitial_timestamps_sec[i] < cutoff:
+			interstitial_timestamps_sec.remove_at(i)
+	if interstitial_timestamps_sec.size() >= MAX_INTERSTITIALS_PER_HOUR:
+		return false
+	return true
+
+func show_banner() -> void:
+	if is_ad_free() or gameplay_active:
 		hide_banner()
 		return
 	if not _plugin_available: return
@@ -138,10 +251,19 @@ func _load_interstitial() -> void:
 
 	loader.load(interstitial_id, AdRequest.new(), _interstitial_cb)
 
-func show_interstitial() -> void:
-	if GameManager.ads_removed: return
-	if not _plugin_available: return
+func show_interstitial(completed_level: int = 2) -> void:
+	if completed_level <= 1:
+		return
+	levels_since_last_interstitial += 1
+	if levels_since_last_interstitial < INTERSTITIAL_LEVEL_INTERVAL:
+		return
+	if not _can_show_interstitial_now():
+		return
 	if _interstitial_ad:
+		var now_sec := Time.get_unix_time_from_system()
+		last_interstitial_unix_sec = now_sec
+		interstitial_timestamps_sec.append(now_sec)
+		levels_since_last_interstitial = 0
 		_interstitial_ad.show()
 	else:
 		if is_initialized:
@@ -181,6 +303,7 @@ func show_rewarded_video() -> bool:
 		_reward_listener = OnUserEarnedRewardListener.new()
 		_reward_listener.on_user_earned_reward = func(_item):
 			user_rewarded[0] = true
+			last_rewarded_unix_sec = Time.get_unix_time_from_system()
 
 		_rewarded_ad.full_screen_content_callback.on_ad_dismissed_full_screen_content = func():
 			_rewarded_ad = null

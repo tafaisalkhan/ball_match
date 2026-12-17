@@ -9,6 +9,20 @@ var label:  Label
 var ball_key:   String = ""  # The color or animal name from the level JSON
 var ball_color: Color  = Color.WHITE
 
+signal bomb_timer_expired(ball: BallSortBall)
+
+enum Emotion { NEUTRAL, ANXIOUS, HAPPY, LAUGHING }
+var emotion: int = Emotion.NEUTRAL
+var _face_node: Node2D = null
+var _blink_timer: float = 0.0
+var _is_blinking: bool = false
+var _anim_phase: float = 0.0
+
+var is_bomb: bool = false
+var bomb_time_left: float = 0.0
+var bomb_exploded: bool = false
+var _bomb_label: Label = null
+
 # ── Number index map for themed folders (season_ball1, plants_ball1, etc.) ────
 static var INDEX_MAP: Dictionary = {
 	"red": 1, "green": 2, "yellow": 3, "blue": 4,
@@ -48,8 +62,98 @@ func _ready() -> void:
 	if label:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.visible = false
+	_anim_phase = randf() * TAU
+	_blink_timer = randf_range(1.5, 4.0)
+	_ensure_face_node()
 	if ball_key != "":
 		_apply_texture()
+
+func _process(delta: float) -> void:
+	if _face_node == null or not _face_node.visible:
+		return
+	_anim_phase += delta * (7.0 if emotion == Emotion.LAUGHING else (5.0 if emotion == Emotion.ANXIOUS else 2.2))
+	_blink_timer -= delta
+	if _is_blinking:
+		if _blink_timer <= 0.0:
+			_is_blinking = false
+			_blink_timer = randf_range(2.2, 4.8)
+			_face_node.queue_redraw()
+	else:
+		if _blink_timer <= 0.0:
+			_is_blinking = true
+			_blink_timer = 0.13
+			_face_node.queue_redraw()
+	if emotion == Emotion.LAUGHING or emotion == Emotion.ANXIOUS or is_bomb:
+		_face_node.queue_redraw()
+	if is_bomb and not bomb_exploded and not is_mystery:
+		bomb_time_left = maxf(0.0, bomb_time_left - delta)
+		_update_bomb_label()
+		if bomb_time_left <= 0.0:
+			bomb_exploded = true
+			bomb_timer_expired.emit(self)
+
+func set_bomb(seconds: float) -> void:
+	is_bomb = true
+	bomb_exploded = false
+	bomb_time_left = maxf(5.0, seconds)
+	_ensure_bomb_label()
+	_update_bomb_label()
+	if _face_node != null:
+		_face_node.queue_redraw()
+
+func defuse_bomb() -> void:
+	if not is_bomb:
+		return
+	is_bomb = false
+	bomb_exploded = false
+	bomb_time_left = 0.0
+	if _bomb_label != null and is_instance_valid(_bomb_label):
+		_bomb_label.visible = false
+	if _face_node != null:
+		_face_node.queue_redraw()
+
+func _ensure_bomb_label() -> void:
+	if _bomb_label != null and is_instance_valid(_bomb_label):
+		_bomb_label.visible = true
+		return
+	_bomb_label = Label.new()
+	_bomb_label.name = "BombTimerLabel"
+	_bomb_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bomb_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bomb_label.position = Vector2(-70, -135)
+	_bomb_label.size = Vector2(140, 64)
+	_bomb_label.z_index = 12
+	_bomb_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bomb_label.add_theme_font_size_override("font_size", 52)
+	_bomb_label.add_theme_color_override("font_color", Color.WHITE)
+	_bomb_label.add_theme_color_override("font_outline_color", Color(0.75, 0.05, 0.05))
+	_bomb_label.add_theme_constant_override("outline_size", 14)
+	add_child(_bomb_label)
+
+func _update_bomb_label() -> void:
+	if _bomb_label == null or not is_instance_valid(_bomb_label):
+		return
+	_bomb_label.visible = is_bomb and not is_mystery
+	var secs := int(ceil(bomb_time_left))
+	_bomb_label.text = "%ds" % secs
+	var urgent := bomb_time_left <= 6.0
+	_bomb_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.2) if urgent and int(bomb_time_left * 6.0) % 2 == 0 else Color.WHITE)
+
+func set_emotion(new_emotion: int) -> void:
+	if emotion == new_emotion:
+		return
+	emotion = new_emotion
+	_ensure_face_node()
+	if _face_node != null:
+		_face_node.queue_redraw()
+
+func _ensure_face_node() -> void:
+	if _face_node != null and is_instance_valid(_face_node):
+		return
+	_face_node = _BallFaceOverlay.new(self)
+	_face_node.name = "BallFaceOverlay"
+	_face_node.z_index = 5
+	add_child(_face_node)
 
 func apply_texture(key: String) -> void:
 	ball_key   = key
@@ -98,6 +202,8 @@ func _apply_texture() -> void:
 			label.add_theme_color_override("font_outline_color", Color.BLACK)
 			label.add_theme_constant_override("outline_size", 24) # Thick black outline for perfect visibility
 			label.add_theme_font_size_override("font_size", 140)  # Make it slightly bigger
+		if _face_node != null:
+			_face_node.visible = false
 		return
 
 	ball_color = COLOR_MAP.get(ball_key, Color.WHITE)
@@ -128,6 +234,10 @@ func _apply_texture() -> void:
 				sprite.scale = Vector2(scale_factor, scale_factor)
 	if label:
 		label.visible = false
+	_ensure_face_node()
+	if _face_node != null:
+		_face_node.visible = true
+		_face_node.queue_redraw()
 
 func _resolve_path(theme: String, key: String) -> String:
 	match theme:
@@ -156,3 +266,103 @@ func animate_to(target_pos: Vector2, duration: float = 0.25) -> Tween:
 	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "position", target_pos, duration)
 	return tween
+
+
+class _BallFaceOverlay extends Node2D:
+	var owner_ball: BallSortBall
+
+	func _init(p_owner: BallSortBall) -> void:
+		owner_ball = p_owner
+
+	func _draw() -> void:
+		if owner_ball == null or owner_ball.is_mystery:
+			return
+		var emo: int = owner_ball.emotion
+		var phase: float = owner_ball._anim_phase
+		var blinking: bool = owner_ball._is_blinking
+		var bounce_y: float = sin(phase) * 5.0 if emo == BallSortBall.Emotion.LAUGHING else 0.0
+		var shake_x: float = sin(phase * 3.0) * 3.0 if emo == BallSortBall.Emotion.ANXIOUS else 0.0
+
+		var left_eye := Vector2(-42.0 + shake_x, -18.0 + bounce_y)
+		var right_eye := Vector2(42.0 + shake_x, -18.0 + bounce_y)
+		var mouth_center := Vector2(shake_x, 34.0 + bounce_y)
+		var dark := Color(0.08, 0.08, 0.12, 0.96)
+		if owner_ball.is_bomb and not owner_ball.bomb_exploded:
+			var pulse := 0.5 + 0.5 * sin(phase * (4.0 if owner_ball.bomb_time_left <= 6.0 else 1.8))
+			var ring_col := Color(1.0, 0.15, 0.1, 0.45 + 0.45 * pulse)
+			draw_arc(Vector2.ZERO, 124.0, 0.0, TAU, 36, ring_col, 12.0, true)
+			# Burning fuse spark at top
+			draw_line(Vector2(0, -118), Vector2(14, -142), Color(0.25, 0.18, 0.12), 8.0, true)
+			draw_circle(Vector2(14, -142), 11.0 + 4.0 * pulse, Color(1.0, 0.65, 0.1, 0.95))
+			draw_circle(Vector2(14, -142), 5.0, Color(1.0, 0.98, 0.7, 1.0))
+		var cheek := Color(1.0, 0.42, 0.56, 0.45)
+
+		if emo == BallSortBall.Emotion.LAUGHING:
+			# Rosy cheeks
+			draw_circle(Vector2(-68.0, 14.0 + bounce_y), 18.0, cheek)
+			draw_circle(Vector2(68.0, 14.0 + bounce_y), 18.0, cheek)
+			# Happy curved ^ ^ laughing eyes
+			draw_arc(left_eye + Vector2(0, 8), 22.0, PI * 1.15, PI * 1.85, 16, dark, 10.0, true)
+			draw_arc(right_eye + Vector2(0, 8), 22.0, PI * 1.15, PI * 1.85, 16, dark, 10.0, true)
+			# Big laughing open mouth
+			var pts := PackedVector2Array()
+			pts.append(mouth_center + Vector2(-42, -6))
+			pts.append(mouth_center + Vector2(42, -6))
+			for i in range(13):
+				var a := float(i) / 12.0 * PI
+				pts.append(mouth_center + Vector2(cos(a) * 42.0, -6.0 + sin(a) * 44.0))
+			draw_colored_polygon(pts, dark)
+			# Cute pink tongue
+			draw_circle(mouth_center + Vector2(0, 22), 16.0, Color(1.0, 0.45, 0.55, 0.95))
+			draw_line(mouth_center + Vector2(-42, -6), mouth_center + Vector2(42, -6), dark, 6.0, true)
+
+		elif emo == BallSortBall.Emotion.HAPPY:
+			# Rosy cheeks
+			draw_circle(Vector2(-66.0, 16.0), 15.0, cheek)
+			draw_circle(Vector2(66.0, 16.0), 15.0, cheek)
+			# Bright sparkling eyes
+			_draw_round_eye(left_eye, 21.0, 11.0, blinking, dark, true)
+			_draw_round_eye(right_eye, 21.0, 11.0, blinking, dark, true)
+			# Big happy smile
+			draw_arc(mouth_center + Vector2(0, -10), 34.0, PI * 0.15, PI * 0.85, 18, dark, 9.0, true)
+
+		elif emo == BallSortBall.Emotion.ANXIOUS:
+			# Wide nervous eyes with small pupils
+			_draw_round_eye(left_eye, 23.0, 7.5, blinking, dark, false)
+			_draw_round_eye(right_eye, 23.0, 7.5, blinking, dark, false)
+			# Worried tilted eyebrows
+			draw_line(left_eye + Vector2(-22, -24), left_eye + Vector2(18, -36), dark, 7.0, true)
+			draw_line(right_eye + Vector2(-18, -36), right_eye + Vector2(22, -24), dark, 7.0, true)
+			# Wavy anxious mouth
+			var wpts := PackedVector2Array([
+				mouth_center + Vector2(-34, 8),
+				mouth_center + Vector2(-18, -4),
+				mouth_center + Vector2(0, 8),
+				mouth_center + Vector2(18, -4),
+				mouth_center + Vector2(34, 8)
+			])
+			draw_polyline(wpts, dark, 8.0, true)
+			# Cute blue sweat drop
+			var drop := Vector2(76.0, -48.0 + sin(phase * 1.5) * 4.0)
+			draw_circle(drop + Vector2(0, 8), 9.0, Color(0.45, 0.82, 1.0, 0.92))
+			draw_colored_polygon(PackedVector2Array([
+				drop + Vector2(0, -10),
+				drop + Vector2(-8, 6),
+				drop + Vector2(8, 6)
+			]), Color(0.45, 0.82, 1.0, 0.92))
+
+		else:
+			# NEUTRAL: cute round eyes + gentle smile
+			_draw_round_eye(left_eye, 19.0, 10.0, blinking, dark, true)
+			_draw_round_eye(right_eye, 19.0, 10.0, blinking, dark, true)
+			draw_arc(mouth_center + Vector2(0, -10), 24.0, PI * 0.2, PI * 0.8, 14, dark, 8.0, true)
+
+	func _draw_round_eye(center: Vector2, radius: float, pupil_r: float, blinking: bool, dark: Color, sparkle: bool) -> void:
+		if blinking:
+			draw_line(center + Vector2(-radius * 0.8, 0), center + Vector2(radius * 0.8, 0), dark, 8.0, true)
+			return
+		draw_circle(center, radius, Color.WHITE)
+		draw_arc(center, radius, 0.0, TAU, 24, dark, 5.0, true)
+		draw_circle(center + Vector2(0, 2), pupil_r, dark)
+		if sparkle:
+			draw_circle(center + Vector2(-pupil_r * 0.45, -pupil_r * 0.45), pupil_r * 0.42, Color.WHITE)

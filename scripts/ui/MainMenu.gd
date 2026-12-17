@@ -228,24 +228,38 @@ func _close_confirmation() -> void:
 		_confirmation = null
 
 func _offer_rate() -> void:
-	_confirm("Rate the Game", "Leave a review on Google Play.", "Rate", _open_play_listing)
+	_confirm("Rate the Game", "Leave a review on Google Play.", "Rate", func():
+		AdManager.mark_app_rated()
+		_open_play_listing()
+	)
 
 func _offer_share() -> void:
 	_confirm("Share the Game", "Send the Google Play link to a friend.", "Share", _share_game)
 
 func _offer_coffee() -> void:
-	_confirm("Buy a Coffee", "Support the game for %s." % _price_for("cofee"), "Continue", _purchase_product.bind("cofee"))
+	_confirm("Buy a Coffee", "Support the game for %s." % _price_for("cofee"), "Continue", func():
+		AdManager.mark_coffee_purchased()
+		_purchase_product("cofee")
+	)
 
 func _show_no_ads() -> void:
-	_confirm("No Ads", "Ads are currently turned off for everyone.", "OK", _dismiss_notice)
+	_confirm("Ad-Free Day Unlocked!", "Thanks for playing 4 days in a row! Enjoy 24 hours with no banner or interstitial ads.", "Awesome!", _dismiss_notice)
 
 func _offer_support_prompt() -> void:
-	if not GameManager.home_popup_pending or is_instance_valid(_confirmation):
+	if is_instance_valid(_confirmation):
+		return
+	if AdManager.pending_streak_ad_free_notice:
+		AdManager.pending_streak_ad_free_notice = false
+		_show_no_ads()
+		return
+	if not GameManager.home_popup_pending:
 		return
 	GameManager.home_popup_pending = false
-	var prompts: Array[Callable] = [_offer_rate, _offer_share, _offer_coffee]
-	if not AdManager.ADS_ENABLED:
-		prompts.append(_show_no_ads)
+	var prompts: Array[Callable] = [_offer_share]
+	if not AdManager.app_rated:
+		prompts.append(_offer_rate)
+	if not AdManager.coffee_bought:
+		prompts.append(_offer_coffee)
 	prompts.pick_random().call()
 
 func _offer_daily_reward() -> void:

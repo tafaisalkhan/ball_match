@@ -112,12 +112,44 @@ func add_ball(ball: Node, animate: bool = true, snap: bool = true) -> void:
 			ball.animate_to(target)
 	elif snap:
 		ball.position = target
+	update_ball_emotions()
 
 func remove_top_ball() -> Node:
 	if is_empty(): return null
 	if is_paint_filled:
 		_clear_paint_fill()
-	return balls.pop_back()
+	var popped = balls.pop_back()
+	update_ball_emotions()
+	return popped
+
+func update_ball_emotions() -> void:
+	if balls.is_empty():
+		return
+	if is_filled_and_sorted():
+		for node in balls:
+			var b := node as BallSortBall
+			if b != null:
+				b.defuse_bomb()
+				b.set_emotion(BallSortBall.Emotion.LAUGHING)
+		return
+	for i in range(balls.size()):
+		var b := balls[i] as BallSortBall
+		if b == null:
+			continue
+		var has_diff_above := false
+		for j in range(i + 1, balls.size()):
+			var above := balls[j] as BallSortBall
+			if above != null and above.ball_key != b.ball_key:
+				has_diff_above = true
+				break
+		var has_diff_below := i > 0 and (balls[i - 1] as BallSortBall) != null and (balls[i - 1] as BallSortBall).ball_key != b.ball_key
+		var has_same_neighbor := (i > 0 and (balls[i - 1] as BallSortBall) != null and (balls[i - 1] as BallSortBall).ball_key == b.ball_key) or (i + 1 < balls.size() and (balls[i + 1] as BallSortBall) != null and (balls[i + 1] as BallSortBall).ball_key == b.ball_key)
+		if has_diff_above or has_diff_below:
+			b.set_emotion(BallSortBall.Emotion.ANXIOUS)
+		elif has_same_neighbor:
+			b.set_emotion(BallSortBall.Emotion.HAPPY)
+		else:
+			b.set_emotion(BallSortBall.Emotion.NEUTRAL)
 
 # ==================== Win check ====================
 func is_complete() -> bool:
@@ -140,9 +172,34 @@ func is_filled_and_sorted() -> bool:
 	return true
 
 # ─── Paint fill effect ────────────────────────────────────────────────────────
+func break_tube_explosion(explosion_pos: Vector2) -> void:
+	# Dramatic glass crack & explosion burst when a bomb ball detonates
+	var crack := _TubeCrackOverlay.new()
+	crack.z_index = 25
+	add_child(crack)
+	var tw := create_tween()
+	var orig_pos := position
+	for i in range(6):
+		var offset := Vector2(randf_range(-14.0, 14.0), randf_range(-10.0, 10.0))
+		tw.tween_property(self, "position", orig_pos + offset, 0.045)
+	tw.tween_property(self, "position", orig_pos, 0.06)
+	modulate = Color(1.0, 0.45, 0.35, 0.92)
+
+
+class _TubeCrackOverlay extends Node2D:
+	func _draw() -> void:
+		var glow := Color(1.0, 0.32, 0.08, 0.75)
+		draw_circle(Vector2.ZERO, 95.0, glow)
+		draw_circle(Vector2.ZERO, 55.0, Color(1.0, 0.85, 0.25, 0.9))
+		var crack_col := Color(0.95, 0.98, 1.0, 0.95)
+		draw_polyline(PackedVector2Array([Vector2(-48, -140), Vector2(-12, -55), Vector2(22, -10), Vector2(-18, 65), Vector2(36, 150)]), crack_col, 5.0, true)
+		draw_polyline(PackedVector2Array([Vector2(45, -110), Vector2(10, -20), Vector2(-38, 25)]), crack_col, 4.0, true)
+		draw_polyline(PackedVector2Array([Vector2(-12, -55), Vector2(46, 35)]), crack_col, 3.5, true)
+
 func trigger_paint_fill() -> void:
 	if is_paint_filled: return
 	is_paint_filled = true
+	update_ball_emotions()
 	paint_alpha = 1.0
 	_resting_scale = scale
 	input_pickable = false

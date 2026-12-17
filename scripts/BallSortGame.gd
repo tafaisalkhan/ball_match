@@ -208,6 +208,9 @@ func _setup_level() -> void:
 
 	# Position tubes — 1 row for ≤5, else 2 rows
 	_position_tubes()
+	_arm_bomb_obstacle()
+	if AdManager != null and AdManager.has_method("set_gameplay_active"):
+		AdManager.set_gameplay_active(true)
 	_update_shelves(active_tubes.size())
 	_update_mystery_tubes()
 	_update_mystery_tubes()
@@ -487,8 +490,44 @@ func _show_failure() -> void:
 	if is_game_over:
 		return
 	is_game_over = true
+	if AdManager != null and AdManager.has_method("set_gameplay_active"):
+		AdManager.set_gameplay_active(false)
 	AudioManager.play_sfx_fail()
 	result_popup.show_failed(total_moves, GameManager.coins, RETRY_COST)
+
+func _arm_bomb_obstacle() -> void:
+	if GameManager.current_level_index < 2:
+		return
+	var candidates: Array[BallSortBall] = []
+	for tube in active_tubes:
+		var ct := tube as ColorTube
+		if ct == null or ct.is_empty() or ct.is_filled_and_sorted():
+			continue
+		for node in ct.balls:
+			var b := node as BallSortBall
+			if b != null and not b.is_mystery:
+				candidates.append(b)
+	if candidates.is_empty():
+		return
+	var chosen := candidates[0]
+	var seconds := clampf(35.0 - float(GameManager.current_level_index) * 0.5, 18.0, 35.0)
+	chosen.set_bomb(seconds)
+	if not chosen.bomb_timer_expired.is_connected(_on_bomb_exploded):
+		chosen.bomb_timer_expired.connect(_on_bomb_exploded)
+
+func _on_bomb_exploded(ball: BallSortBall) -> void:
+	if is_game_over:
+		return
+	is_game_over = true
+	if AdManager != null and AdManager.has_method("set_gameplay_active"):
+		AdManager.set_gameplay_active(false)
+	AudioManager.play_sfx_fail()
+	var parent_tube := ball.get_parent() as ColorTube
+	if parent_tube != null and parent_tube.has_method("break_tube_explosion"):
+		parent_tube.break_tube_explosion(ball.global_position)
+	await get_tree().create_timer(0.75).timeout
+	if is_inside_tree():
+		result_popup.show_failed(total_moves, GameManager.coins, RETRY_COST)
 
 func _create_coin_header() -> void:
 	var panel := PanelContainer.new()
