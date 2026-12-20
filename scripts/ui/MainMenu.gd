@@ -269,6 +269,21 @@ func _offer_daily_reward() -> void:
 			_reward.text = "Reward Claimed"
 			_animate_reward_coins()
 	)
+	if is_instance_valid(_confirmation) and AdManager.get("_rewarded_ad") != null:
+		var actions := _confirmation.find_child("HBoxContainer", true, false)
+		if actions != null:
+			var ad_btn := _menu_button(actions, "Watch Ad · 2× (%d)" % (GameManager.DAILY_REWARD_COINS * 2), func():
+				_close_confirmation()
+				if AdManager.show_rewarded_video():
+					AdManager.rewarded_video_completed.connect(func():
+						if GameManager.claim_daily_reward():
+							GameManager.add_coins(GameManager.DAILY_REWARD_COINS)
+							_reward.disabled = true
+							_reward.text = "Reward Claimed"
+							_animate_reward_coins()
+					, CONNECT_ONE_SHOT)
+			)
+			_style_store_button(ad_btn, Color("#1f7a5a"))
 
 func _show_store() -> void:
 	if not is_instance_valid(_store):

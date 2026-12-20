@@ -28,6 +28,7 @@ var last_rewarded_unix_sec: float = -999999.0
 var interstitial_timestamps_sec: Array[float] = []
 var levels_since_last_interstitial: int = 0
 var gameplay_active: bool = false
+var _banner_retry_attempt: int = 0
 var _interstitial_retry_attempt: int = 0
 var _rewarded_retry_attempt: int = 0
 
@@ -113,20 +114,28 @@ func _init_admob() -> void:
 # =================== BANNER (BOTTOM ONLY) ===================
 
 func _load_banner_bottom() -> void:
-	if not is_initialized or _banner_view_bottom != null:
+	if not is_initialized or _banner_view_bottom != null or is_ad_free():
 		return
 
 	_banner_view_bottom = AdView.new(banner_id, AdSize.BANNER, AdPosition.BOTTOM)
 	_banner_cb = AdListener.new()
 	_banner_cb.on_ad_loaded = func():
 		print("[AdManager] Bottom Banner loaded and shown!")
-		if GameManager.ads_removed:
+		_banner_retry_attempt = 0
+		if is_ad_free() or gameplay_active:
 			hide_banner()
 			return
 		if _banner_view_bottom and _banner_view_bottom.has_method("show"):
 			_banner_view_bottom.show()
 	_banner_cb.on_ad_failed_to_load = func(_err):
 		print("[AdManager] Bottom Banner failed to load: ", _err)
+		if _banner_view_bottom and _banner_view_bottom.has_method("destroy"):
+			_banner_view_bottom.destroy()
+		_banner_view_bottom = null
+		if _banner_retry_attempt < BACKOFF_MAX_ATTEMPTS and not is_ad_free():
+			var delay := _compute_backoff_delay(_banner_retry_attempt)
+			_banner_retry_attempt += 1
+			get_tree().create_timer(delay).timeout.connect(_load_banner_bottom)
 	_banner_view_bottom.ad_listener = _banner_cb
 	_banner_view_bottom.load_ad(AdRequest.new())
 
@@ -237,6 +246,7 @@ func _load_interstitial() -> void:
 
 	_interstitial_cb.on_ad_loaded = func(ad: InterstitialAd) -> void:
 		_interstitial_ad = ad
+		_interstitial_retry_attempt = 0
 		print("[AdManager] Interstitial Ad loaded!")
 		ad.full_screen_content_callback.on_ad_dismissed_full_screen_content = func():
 			_interstitial_ad = null
@@ -248,6 +258,10 @@ func _load_interstitial() -> void:
 	_interstitial_cb.on_ad_failed_to_load = func(_err) -> void:
 		_interstitial_ad = null
 		print("[AdManager] Interstitial failed to load: ", _err)
+		if _interstitial_retry_attempt < BACKOFF_MAX_ATTEMPTS and not is_ad_free():
+			var delay := _compute_backoff_delay(_interstitial_retry_attempt)
+			_interstitial_retry_attempt += 1
+			get_tree().create_timer(delay).timeout.connect(_load_interstitial)
 
 	loader.load(interstitial_id, AdRequest.new(), _interstitial_cb)
 
@@ -279,6 +293,7 @@ func _load_rewarded() -> void:
 
 	_rewarded_cb.on_ad_loaded = func(ad: RewardedAd) -> void:
 		_rewarded_ad = ad
+		_rewarded_retry_attempt = 0
 		print("[AdManager] Rewarded Ad loaded!")
 		ad.full_screen_content_callback.on_ad_dismissed_full_screen_content = func():
 			_rewarded_ad = null
@@ -290,6 +305,10 @@ func _load_rewarded() -> void:
 	_rewarded_cb.on_ad_failed_to_load = func(_err) -> void:
 		_rewarded_ad = null
 		print("[AdManager] Rewarded Ad failed to load: ", _err)
+		if _rewarded_retry_attempt < BACKOFF_MAX_ATTEMPTS:
+			var delay := _compute_backoff_delay(_rewarded_retry_attempt)
+			_rewarded_retry_attempt += 1
+			get_tree().create_timer(delay).timeout.connect(_load_rewarded)
 
 	loader.load(rewarded_id, AdRequest.new(), _rewarded_cb)
 
