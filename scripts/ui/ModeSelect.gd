@@ -215,9 +215,13 @@ func _on_mode_pressed(id: String) -> void:
 	vbox.add_theme_constant_override("separation", 18)
 	card.add_child(vbox)
 
+	var game_font: Font = load("res://assets/fonts/LilitaOne-Regular.ttf") as Font if ResourceLoader.exists("res://assets/fonts/LilitaOne-Regular.ttf") else null
+
 	var title_lbl := Label.new()
 	title_lbl.text = "UNLOCK MODE"
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if game_font != null:
+		title_lbl.add_theme_font_override("font", game_font)
 	title_lbl.add_theme_font_size_override("font_size", 32)
 	title_lbl.add_theme_color_override("font_color", Color("#ffe082"))
 	vbox.add_child(title_lbl)
@@ -226,6 +230,8 @@ func _on_mode_pressed(id: String) -> void:
 	msg_lbl.text = "Unlock permanently for %d coins?\nYour balance: %d coins" % [GameManager.MODE_UNLOCK_COST, GameManager.coins]
 	msg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if game_font != null:
+		msg_lbl.add_theme_font_override("font", game_font)
 	msg_lbl.add_theme_font_size_override("font_size", 24)
 	msg_lbl.add_theme_color_override("font_color", Color.WHITE)
 	vbox.add_child(msg_lbl)
@@ -238,6 +244,8 @@ func _on_mode_pressed(id: String) -> void:
 	var cancel_btn := Button.new()
 	cancel_btn.text = "Cancel"
 	cancel_btn.custom_minimum_size = Vector2(180, 60)
+	if game_font != null:
+		cancel_btn.add_theme_font_override("font", game_font)
 	cancel_btn.add_theme_font_size_override("font_size", 24)
 	cancel_btn.pressed.connect(func():
 		overlay.queue_free()
@@ -248,6 +256,8 @@ func _on_mode_pressed(id: String) -> void:
 	var ok_btn := Button.new()
 	ok_btn.text = "Coin Store" if needs_coins else "Unlock"
 	ok_btn.custom_minimum_size = Vector2(220, 60)
+	if game_font != null:
+		ok_btn.add_theme_font_override("font", game_font)
 	ok_btn.add_theme_font_size_override("font_size", 24)
 	var ok_style := StyleBoxFlat.new()
 	ok_style.bg_color = Color("#714abb")
@@ -267,6 +277,8 @@ func _on_mode_pressed(id: String) -> void:
 		var ad_btn := Button.new()
 		ad_btn.text = "Watch Ad · +50 Coins"
 		ad_btn.custom_minimum_size = Vector2(320, 56)
+		if game_font != null:
+			ad_btn.add_theme_font_override("font", game_font)
 		ad_btn.add_theme_font_size_override("font_size", 22)
 		var ad_style := StyleBoxFlat.new()
 		ad_style.bg_color = Color("#1f7a5a")
