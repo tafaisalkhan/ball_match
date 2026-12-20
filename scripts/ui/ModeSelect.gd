@@ -263,5 +263,25 @@ func _on_mode_pressed(id: String) -> void:
 	)
 	actions.add_child(ok_btn)
 
+	if needs_coins and AdManager.get("_rewarded_ad") != null:
+		var ad_btn := Button.new()
+		ad_btn.text = "Watch Ad · +50 Coins"
+		ad_btn.custom_minimum_size = Vector2(320, 56)
+		ad_btn.add_theme_font_size_override("font_size", 22)
+		var ad_style := StyleBoxFlat.new()
+		ad_style.bg_color = Color("#1f7a5a")
+		ad_style.set_corner_radius_all(14)
+		ad_btn.add_theme_stylebox_override("normal", ad_style)
+		ad_btn.pressed.connect(func():
+			overlay.queue_free()
+			_unlock_dialog = null
+			if AdManager.show_rewarded_video():
+				AdManager.rewarded_video_completed.connect(func():
+					GameManager.add_coins(50)
+					_on_mode_pressed(id)
+				, CONNECT_ONE_SHOT)
+		)
+		vbox.add_child(ad_btn)
+
 func _on_back_pressed() -> void:
 	GameManager.go_main_menu()
