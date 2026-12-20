@@ -17,7 +17,7 @@ var modes = [
 var _touch_start_x: float = 0.0
 var _touch_start_time: int = 0
 var _tapped_mode_id: String = ""
-var _unlock_dialog: ConfirmationDialog
+var _unlock_dialog: Control
 const TAP_MAX_DISTANCE := 20.0
 
 func _ready() -> void:
@@ -185,23 +185,83 @@ func _on_mode_pressed(id: String) -> void:
 		return
 	if is_instance_valid(_unlock_dialog):
 		return
-	_unlock_dialog = ConfirmationDialog.new()
-	_unlock_dialog.title = "Unlock Mode"
-	_unlock_dialog.dialog_text = "Unlock permanently for %d coins? You have %d." % [GameManager.MODE_UNLOCK_COST, GameManager.coins]
-	_unlock_dialog.ok_button_text = "Unlock"
-	add_child(_unlock_dialog)
 	var needs_coins := GameManager.coins < GameManager.MODE_UNLOCK_COST
-	if needs_coins:
-		_unlock_dialog.ok_button_text = "Coin Store"
-	_unlock_dialog.canceled.connect(_unlock_dialog.queue_free)
-	_unlock_dialog.confirmed.connect(func():
-		_unlock_dialog.queue_free()
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.03, 0.04, 0.10, 0.78)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.z_index = 60
+	add_child(overlay)
+	_unlock_dialog = overlay
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(560, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#181e3a")
+	style.border_color = Color("#d4af37")
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(22)
+	style.content_margin_left = 32
+	style.content_margin_right = 32
+	style.content_margin_top = 28
+	style.content_margin_bottom = 28
+	card.add_theme_stylebox_override("panel", style)
+	center.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 18)
+	card.add_child(vbox)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "UNLOCK MODE"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 32)
+	title_lbl.add_theme_color_override("font_color", Color("#ffe082"))
+	vbox.add_child(title_lbl)
+
+	var msg_lbl := Label.new()
+	msg_lbl.text = "Unlock permanently for %d coins?\nYour balance: %d coins" % [GameManager.MODE_UNLOCK_COST, GameManager.coins]
+	msg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg_lbl.add_theme_font_size_override("font_size", 24)
+	msg_lbl.add_theme_color_override("font_color", Color.WHITE)
+	vbox.add_child(msg_lbl)
+
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 16)
+	vbox.add_child(actions)
+
+	var cancel_btn := Button.new()
+	cancel_btn.text = "Cancel"
+	cancel_btn.custom_minimum_size = Vector2(180, 60)
+	cancel_btn.add_theme_font_size_override("font_size", 24)
+	cancel_btn.pressed.connect(func():
+		overlay.queue_free()
+		_unlock_dialog = null
+	)
+	actions.add_child(cancel_btn)
+
+	var ok_btn := Button.new()
+	ok_btn.text = "Coin Store" if needs_coins else "Unlock"
+	ok_btn.custom_minimum_size = Vector2(220, 60)
+	ok_btn.add_theme_font_size_override("font_size", 24)
+	var ok_style := StyleBoxFlat.new()
+	ok_style.bg_color = Color("#714abb")
+	ok_style.set_corner_radius_all(14)
+	ok_btn.add_theme_stylebox_override("normal", ok_style)
+	ok_btn.pressed.connect(func():
+		overlay.queue_free()
+		_unlock_dialog = null
 		if needs_coins:
 			GameManager.open_unlock_store(id)
 		elif GameManager.buy_mode(id):
 			GameManager.start_theme_game(id)
 	)
-	_unlock_dialog.popup_centered(Vector2i(560, 240))
+	actions.add_child(ok_btn)
 
 func _on_back_pressed() -> void:
 	GameManager.go_main_menu()
