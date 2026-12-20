@@ -180,15 +180,16 @@ func set_mystery(state: bool) -> void:
 
 func _apply_texture() -> void:
 	if is_mystery:
-		# Use a dark charcoal color so it stands out strongly against ANY background
-		ball_color = Color(0.15, 0.15, 0.18, 0.95)
+		# Solid opaque slate-charcoal mystery ball so underlying color is never visible
+		ball_color = Color(0.24, 0.26, 0.34, 1.0)
 		if sprite:
-			var q_path = "res://assets/balls/ball_question.png"
+			var q_path = "res://assets/balls/standard/red.png"
 			if not ResourceLoader.exists(q_path):
-				q_path = "res://assets/balls/standard/red.png" # Fallback to standard if no question mark exists
+				q_path = "res://assets/balls/ball_question.png"
 			var tex = load(q_path)
 			sprite.texture = tex
 			sprite.self_modulate = ball_color
+			sprite.modulate = Color.WHITE
 			
 			if tex != null:
 				var tex_size = tex.get_size()
