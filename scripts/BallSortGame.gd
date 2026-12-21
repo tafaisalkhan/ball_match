@@ -301,6 +301,9 @@ func _on_tube_tapped(tube: Node) -> void:
 		return
 
 	var top_ball = ct.balls[-1] as BallSortBall
+	if top_ball != null and top_ball.is_locked_obstacle():
+		AudioManager.play_sfx_collide()
+		return
 	if top_ball in moving_balls:
 		if pending_taps.size() < 8:
 			pending_taps.append(ct)
@@ -383,13 +386,24 @@ func _on_tube_tapped(tube: Node) -> void:
 		if i > 0:
 			tween.tween_interval(float(i) * 0.25)
 		
-		# 1. Straight UP out of original tube (slows down at the top)
+		# 1. Straight UP out of original tube + gentle tube tilt toward target
+		var rest_scale: Vector2 = current_ball.scale
+		var tilt_dir := 1.0 if target_tube.global_position.x >= ct.global_position.x else -1.0
+		if i == 0:
+			var tilt_tween := get_tree().create_tween().bind_node(ct)
+			tilt_tween.tween_property(ct, "rotation", tilt_dir * 0.22, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tilt_tween.tween_interval(0.28)
+			tilt_tween.tween_property(ct, "rotation", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(current_ball, "position", hover_old_local, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(current_ball, "scale", rest_scale * Vector2(1.14, 0.88), 0.12)
 		tween.tween_callback(AudioManager.play_sfx_move)
 		# 2. Straight ACROSS to target tube head (smooth move)
 		tween.tween_property(current_ball, "position", hover_new_local, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		# 3. Straight DOWN into target tube (accelerates as it falls)
+		tween.parallel().tween_property(current_ball, "scale", rest_scale * Vector2(0.92, 1.12), 0.15)
+		# 3. Straight DOWN into target tube (accelerates as it falls + settle bounce)
 		tween.tween_property(current_ball, "position", drop_target, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tween.tween_property(current_ball, "scale", rest_scale * Vector2(1.12, 0.88), 0.06)
+		tween.tween_property(current_ball, "scale", rest_scale, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		
 		last_tween = tween
 
@@ -409,10 +423,28 @@ func _on_tube_tapped(tube: Node) -> void:
 	is_animating = active_move_count > 0
 	# Check if the target tube is now complete
 	if target_tube.is_filled_and_sorted():
+		for b in target_tube.balls:
+			if b is BallSortBall and b.is_bomb:
+				b.defuse_bomb()
 		target_tube.trigger_paint_fill()
 		AudioManager.play_sfx_success()
 	else:
 		AudioManager.play_sfx_collide()
+
+	# Tick obstacle timers (Sleep & exposed Chain balls)
+	for t in active_tubes:
+		if t.balls.is_empty():
+			continue
+		for b in t.balls:
+			if b is BallSortBall and b.is_sleeping:
+				b.sleep_moves_left -= 1
+				if b.sleep_moves_left <= 0:
+					b.wake_up()
+		var exposed := t.balls[-1] as BallSortBall
+		if exposed != null and exposed.is_chained:
+			exposed.chain_moves_left -= 1
+			if exposed.chain_moves_left <= 0:
+				exposed.unlock_chain()
 
 	_update_mystery_tubes()
 	_drain_pending_taps()
@@ -632,17 +664,79 @@ func _on_next_pressed() -> void:
 		GameManager.start_next_daily_challenge()
 		return
 
-	var dialog := ConfirmationDialog.new()
-	dialog.title = "Unlock Next Level"
-	dialog.dialog_text = "Unlock Level %d for %d coins? You have %d." % [(GameManager.current_level_index - 198 if GameManager.current_ball_theme == "arcade" else GameManager.current_level_index + 2), GameManager.LEVEL_UNLOCK_COST, GameManager.coins]
-	dialog.ok_button_text = "Unlock"
-	$CanvasLayer/UI.add_child(dialog)
+	var next_num := (GameManager.current_level_index - 198 if GameManager.current_ball_theme == "arcade" else GameManager.current_level_index + 2)
 	var needs_coins := GameManager.coins < GameManager.LEVEL_UNLOCK_COST
-	if needs_coins:
-		dialog.ok_button_text = "Coin Store"
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.confirmed.connect(func():
-		dialog.queue_free()
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.02, 0.03, 0.08, 0.72)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	$CanvasLayer/UI.add_child(overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(620, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.11, 0.24, 0.98)
+	sb.border_color = Color(0.35, 0.78, 0.98, 0.95)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(22)
+	sb.set_content_margin_all(28)
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 18)
+	panel.add_child(vbox)
+
+	var game_font: Font = preload("res://assets/fonts/LilitaOne-Regular.ttf")
+	var title_lbl := Label.new()
+	title_lbl.text = "UNLOCK NEXT LEVEL"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_override("font", game_font)
+	title_lbl.add_theme_font_size_override("font_size", 44)
+	title_lbl.add_theme_color_override("font_color", Color.WHITE)
+	vbox.add_child(title_lbl)
+
+	var body_lbl := Label.new()
+	body_lbl.text = "Unlock Level %d for %d coins?\nYou have %d coins." % [next_num, GameManager.LEVEL_UNLOCK_COST, GameManager.coins]
+	body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_lbl.add_theme_font_override("font", game_font)
+	body_lbl.add_theme_font_size_override("font_size", 30)
+	body_lbl.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0))
+	vbox.add_child(body_lbl)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 18)
+	vbox.add_child(btn_row)
+
+	var cancel_btn := Button.new()
+	cancel_btn.text = "CANCEL"
+	cancel_btn.custom_minimum_size = Vector2(220, 72)
+	cancel_btn.add_theme_font_override("font", game_font)
+	cancel_btn.add_theme_font_size_override("font_size", 34)
+	var cancel_sb := StyleBoxFlat.new()
+	cancel_sb.bg_color = Color(0.22, 0.26, 0.44)
+	cancel_sb.set_corner_radius_all(14)
+	cancel_btn.add_theme_stylebox_override("normal", cancel_sb)
+	cancel_btn.pressed.connect(overlay.queue_free)
+	btn_row.add_child(cancel_btn)
+
+	var ok_btn := Button.new()
+	ok_btn.text = "COIN STORE" if needs_coins else "UNLOCK"
+	ok_btn.custom_minimum_size = Vector2(240, 72)
+	ok_btn.add_theme_font_override("font", game_font)
+	ok_btn.add_theme_font_size_override("font_size", 34)
+	var ok_sb := StyleBoxFlat.new()
+	ok_sb.bg_color = Color(0.98, 0.72, 0.20)
+	ok_sb.set_corner_radius_all(14)
+	ok_btn.add_theme_stylebox_override("normal", ok_sb)
+	ok_btn.add_theme_color_override("font_color", Color(0.08, 0.08, 0.14))
+	ok_btn.pressed.connect(func():
+		overlay.queue_free()
 		if needs_coins:
 			GameManager.open_unlock_store()
 		elif GameManager.advance_level():
@@ -650,7 +744,7 @@ func _on_next_pressed() -> void:
 		else:
 			result_popup.show_notice("Could not save your unlock. Try again.")
 	)
-	dialog.popup_centered(Vector2i(620, 240))
+	btn_row.add_child(ok_btn)
 
 func _on_menu_pressed() -> void:
 	GameManager.go_mode_select()

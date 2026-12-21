@@ -37,6 +37,7 @@ var coffee_bought: bool = false
 var open_streak_days: int = 0
 var last_open_date: String = ""
 var ad_free_until_unix: int = 0
+var streak_ad_free_this_session: bool = false
 var pending_streak_ad_free_notice: bool = false
 
 static var instance: Node
@@ -142,7 +143,7 @@ func _load_banner_bottom() -> void:
 func is_ad_free() -> bool:
 	if GameManager.ads_removed:
 		return true
-	if ad_free_until_unix > 0 and int(Time.get_unix_time_from_system()) < ad_free_until_unix:
+	if streak_ad_free_this_session:
 		return true
 	return false
 
@@ -188,7 +189,7 @@ func record_app_open_streak() -> void:
 		open_streak_days = 1
 	last_open_date = today_str
 	if open_streak_days >= STREAK_DAYS_FOR_AD_FREE:
-		ad_free_until_unix = now_unix + 86400
+		streak_ad_free_this_session = true
 		open_streak_days = 0
 		pending_streak_ad_free_notice = true
 	_save_streak_and_support_state()

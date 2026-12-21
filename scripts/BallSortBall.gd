@@ -23,6 +23,11 @@ var bomb_time_left: float = 0.0
 var bomb_exploded: bool = false
 var _bomb_label: Label = null
 
+var is_chained: bool = false
+var chain_moves_left: int = 0
+var is_sleeping: bool = false
+var sleep_moves_left: int = 0
+
 # ── Number index map for themed folders (season_ball1, plants_ball1, etc.) ────
 static var INDEX_MAP: Dictionary = {
 	"red": 1, "green": 2, "yellow": 3, "blue": 4,
@@ -111,6 +116,37 @@ func defuse_bomb() -> void:
 		_bomb_label.visible = false
 	if _face_node != null:
 		_face_node.queue_redraw()
+
+func set_chained(moves: int = 2) -> void:
+	is_chained = true
+	chain_moves_left = maxi(1, moves)
+	if _face_node != null:
+		_face_node.queue_redraw()
+
+func unlock_chain() -> void:
+	if not is_chained:
+		return
+	is_chained = false
+	chain_moves_left = 0
+	if _face_node != null:
+		_face_node.queue_redraw()
+
+func set_sleeping(moves: int = 2) -> void:
+	is_sleeping = true
+	sleep_moves_left = maxi(1, moves)
+	if _face_node != null:
+		_face_node.queue_redraw()
+
+func wake_up() -> void:
+	if not is_sleeping:
+		return
+	is_sleeping = false
+	sleep_moves_left = 0
+	if _face_node != null:
+		_face_node.queue_redraw()
+
+func is_locked_obstacle() -> bool:
+	return is_chained or is_sleeping
 
 func _ensure_bomb_label() -> void:
 	if _bomb_label != null and is_instance_valid(_bomb_label):
@@ -288,6 +324,11 @@ class _BallFaceOverlay extends Node2D:
 		var right_eye := Vector2(42.0 + shake_x, -18.0 + bounce_y)
 		var mouth_center := Vector2(shake_x, 34.0 + bounce_y)
 		var dark := Color(0.08, 0.08, 0.12, 0.96)
+		# Soft outer color glow + glossy top-left highlight (like glowing emoji orbs)
+		var glow_col := owner_ball.ball_color
+		glow_col.a = 0.28
+		draw_arc(Vector2.ZERO, 126.0, 0.0, TAU, 36, glow_col, 14.0, true)
+		draw_arc(Vector2.ZERO, 108.0, PI * 1.12, PI * 1.48, 16, Color(1.0, 1.0, 1.0, 0.35), 10.0, true)
 		if owner_ball.is_bomb and not owner_ball.bomb_exploded:
 			var pulse := 0.5 + 0.5 * sin(phase * (4.0 if owner_ball.bomb_time_left <= 6.0 else 1.8))
 			var ring_col := Color(1.0, 0.15, 0.1, 0.45 + 0.45 * pulse)
@@ -353,10 +394,34 @@ class _BallFaceOverlay extends Node2D:
 			]), Color(0.45, 0.82, 1.0, 0.92))
 
 		else:
-			# NEUTRAL: cute round eyes + gentle smile
-			_draw_round_eye(left_eye, 19.0, 10.0, blinking, dark, true)
-			_draw_round_eye(right_eye, 19.0, 10.0, blinking, dark, true)
+			# NEUTRAL: cute round sparkling eyes + gentle brows + warm smile
+			draw_circle(Vector2(-64.0, 16.0), 12.0, Color(1.0, 0.42, 0.56, 0.28))
+			draw_circle(Vector2(64.0, 16.0), 12.0, Color(1.0, 0.42, 0.56, 0.28))
+			_draw_round_eye(left_eye, 20.0, 10.5, blinking, dark, true)
+			_draw_round_eye(right_eye, 20.0, 10.5, blinking, dark, true)
+			draw_arc(left_eye + Vector2(0, -18), 16.0, PI * 1.2, PI * 1.8, 10, dark, 5.5, true)
+			draw_arc(right_eye + Vector2(0, -18), 16.0, PI * 1.2, PI * 1.8, 10, dark, 5.5, true)
 			draw_arc(mouth_center + Vector2(0, -10), 24.0, PI * 0.2, PI * 0.8, 14, dark, 8.0, true)
+
+		if owner_ball.is_sleeping:
+			# Sleepy closed eyes + zZz overlay
+			draw_arc(left_eye + Vector2(0, 4), 18.0, PI * 0.15, PI * 0.85, 10, dark, 7.0, true)
+			draw_arc(right_eye + Vector2(0, 4), 18.0, PI * 0.15, PI * 0.85, 10, dark, 7.0, true)
+			draw_circle(Vector2(74.0, -76.0), 18.0, Color(0.25, 0.45, 0.95, 0.88))
+			draw_line(Vector2(65.0, -82.0), Vector2(83.0, -82.0), Color.WHITE, 4.0, true)
+			draw_line(Vector2(83.0, -82.0), Vector2(65.0, -70.0), Color.WHITE, 4.0, true)
+			draw_line(Vector2(65.0, -70.0), Vector2(83.0, -70.0), Color.WHITE, 4.0, true)
+
+		if owner_ball.is_chained:
+			# Metallic cross-chain overlay
+			var chain_col := Color(0.75, 0.80, 0.88, 0.92)
+			var chain_dark := Color(0.28, 0.32, 0.38, 0.95)
+			draw_line(Vector2(-92, -92), Vector2(92, 92), chain_dark, 18.0, true)
+			draw_line(Vector2(-92, -92), Vector2(92, 92), chain_col, 10.0, true)
+			draw_line(Vector2(92, -92), Vector2(-92, 92), chain_dark, 18.0, true)
+			draw_line(Vector2(92, -92), Vector2(-92, 92), chain_col, 10.0, true)
+			draw_circle(Vector2.ZERO, 24.0, chain_dark)
+			draw_circle(Vector2.ZERO, 16.0, Color(0.95, 0.78, 0.25, 0.98))
 
 	func _draw_round_eye(center: Vector2, radius: float, pupil_r: float, blinking: bool, dark: Color, sparkle: bool) -> void:
 		if blinking:
@@ -366,4 +431,5 @@ class _BallFaceOverlay extends Node2D:
 		draw_arc(center, radius, 0.0, TAU, 24, dark, 5.0, true)
 		draw_circle(center + Vector2(0, 2), pupil_r, dark)
 		if sparkle:
-			draw_circle(center + Vector2(-pupil_r * 0.45, -pupil_r * 0.45), pupil_r * 0.42, Color.WHITE)
+			draw_circle(center + Vector2(-pupil_r * 0.45, -pupil_r * 0.45), pupil_r * 0.44, Color.WHITE)
+			draw_circle(center + Vector2(pupil_r * 0.38, pupil_r * 0.35), pupil_r * 0.20, Color(1.0, 1.0, 1.0, 0.85))

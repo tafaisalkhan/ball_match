@@ -209,18 +209,12 @@ func trigger_paint_fill() -> void:
 	for b in balls: b.visible = false
 	front_sprite.self_modulate = paint_color
 	if back_sprite: back_sprite.self_modulate = paint_color
+	_ensure_celebration_overlay()
 	queue_redraw()
 	_spawn_particles()
 	_pulse_tween = create_tween()
 	_pulse_tween.tween_property(self, "scale", _resting_scale * 1.13, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_pulse_tween.tween_property(self, "scale", _resting_scale, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_vanish_tween = create_tween()
-	_vanish_tween.tween_interval(0.2)
-	_vanish_tween.tween_property(front_sprite, "self_modulate:a", 0.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	_vanish_tween.parallel().tween_property(back_sprite, "self_modulate:a", 0.0, 0.55)
-	_vanish_tween.parallel().tween_property(front_sprite, "scale", Vector2(_front_rest_scale.x * 0.8, _front_rest_scale.y * 0.15), 0.55)
-	_vanish_tween.parallel().tween_property(back_sprite, "scale", Vector2(_back_rest_scale.x * 0.8, _back_rest_scale.y * 0.15), 0.55)
-	_vanish_tween.parallel().tween_method(_set_paint_alpha, 1.0, 0.0, 0.55)
 
 func _set_paint_alpha(value: float) -> void:
 	paint_alpha = value
@@ -296,8 +290,48 @@ func _draw() -> void:
 		draw_style_box(sb, rect)
 		draw_ellipse(Vector2(0,-half_height), 92, 28, Color(paint_color.r,paint_color.g,paint_color.b,0.4 * paint_alpha), true)
 		draw_ellipse(Vector2(0,-half_height), 88, 24, Color(paint_color.r,paint_color.g,paint_color.b,paint_alpha), true)
+		if paint_alpha > 0.05:
+			var cork_col := Color(0.72, 0.48, 0.28, paint_alpha)
+			var cork_dark := Color(0.55, 0.34, 0.18, paint_alpha)
+			draw_rect(Rect2(-52.0, -half_height - 48.0, 104.0, 52.0), cork_col, true)
+			draw_rect(Rect2(-52.0, -half_height - 48.0, 104.0, 52.0), cork_dark, false, 4.0)
+			var face_y := -half_height * 0.52
+			var eye_col := Color(0.12, 0.12, 0.18, paint_alpha)
+			draw_circle(Vector2(-26.0, face_y), 11.0, Color(1.0, 1.0, 1.0, paint_alpha))
+			draw_circle(Vector2(26.0, face_y), 11.0, Color(1.0, 1.0, 1.0, paint_alpha))
+			draw_circle(Vector2(-26.0, face_y), 5.5, eye_col)
+			draw_circle(Vector2(26.0, face_y), 5.5, eye_col)
+			draw_arc(Vector2(0.0, face_y + 22.0), 18.0, PI * 0.15, PI * 0.85, 12, eye_col, 5.0, true)
+
+func _ensure_celebration_overlay() -> void:
+	var existing := get_node_or_null("CelebrationOverlay")
+	if existing != null:
+		existing.queue_free()
+	var overlay := _TubeCelebrationOverlay.new()
+	overlay.name = "CelebrationOverlay"
+	overlay.z_index = 10
+	overlay.tube_top = -510.0 if max_capacity > 4 else -340.0
+	add_child(overlay)
+
+class _TubeCelebrationOverlay extends Node2D:
+	var tube_top: float = -340.0
+	func _draw() -> void:
+		var cork_col := Color(0.72, 0.48, 0.28, 1.0)
+		var cork_dark := Color(0.55, 0.34, 0.18, 1.0)
+		draw_rect(Rect2(-52.0, tube_top - 48.0, 104.0, 52.0), cork_col, true)
+		draw_rect(Rect2(-52.0, tube_top - 48.0, 104.0, 52.0), cork_dark, false, 4.0)
+		var face_y := tube_top * 0.52
+		var eye_col := Color(0.12, 0.12, 0.18, 1.0)
+		draw_circle(Vector2(-26.0, face_y), 13.0, Color.WHITE)
+		draw_circle(Vector2(26.0, face_y), 13.0, Color.WHITE)
+		draw_circle(Vector2(-26.0, face_y), 6.5, eye_col)
+		draw_circle(Vector2(26.0, face_y), 6.5, eye_col)
+		draw_arc(Vector2(0.0, face_y + 24.0), 20.0, PI * 0.15, PI * 0.85, 14, eye_col, 6.0, true)
 
 func reset() -> void:
+	var existing := get_node_or_null("CelebrationOverlay")
+	if existing != null:
+		existing.queue_free()
 	_clear_paint_fill()
 	balls.clear()
 	for child in get_children():
