@@ -495,7 +495,7 @@ func _check_win() -> void:
 		GameManager.record_stars(level_key, stars)
 	if first_daily_completion:
 		GameManager.add_score(stars * 100)
-	var reward := stars * 25 if first_daily_completion else 0
+	var reward := stars * 25
 	var old_balance := GameManager.coins
 	if reward > 0:
 		GameManager.add_coins(reward)
